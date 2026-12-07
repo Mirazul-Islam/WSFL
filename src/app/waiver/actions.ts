@@ -1,0 +1,82 @@
+"use server";
+
+import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { db } from "@/db";
+import { players, waivers } from "@/db/schema";
+import { audit } from "@/lib/auth";
+import { ageOn } from "@/lib/time";
+import { bool, optStr, str, type ActionResult } from "@/lib/utils";
+import { WAIVER_SECTIONS, WAIVER_VERSION } from "@/lib/waiver";
+
+/** Age of majority in Nova Scotia. */
+const MAJORITY = 19;
+
+function validSignature(v: string) {
+  return /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length > 1500 && v.length < 600_000;
+}
+
+export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const token = str(fd, "token");
+  const player = await db.query.players.findFirst({ where: eq(players.waiverToken, token), with: { waiver: true } });
+  if (!player) return { error: "This waiver link is no longer valid. Ask the league admin for a new one." };
+  if (player.waiver) return { error: "This waiver has already been signed." };
+
+  const fullName = str(fd, "fullName");
+  const dateOfBirth = str(fd, "dateOfBirth");
+  const emergencyName = str(fd, "emergencyName");
+  const emergencyPhone = str(fd, "emergencyPhone");
+  const signature = str(fd, "signature");
+
+  if (fullName.split(/\s+/).length < 2) return { error: "Please type your full legal name (first and last)." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return { error: "Please enter your date of birth." };
+  const age = ageOn(dateOfBirth);
+  if (age < 8 || age > 90) return { error: "Please check your date of birth." };
+  if (!emergencyName || !emergencyPhone) return { error: "An emergency contact name and phone number are required." };
+  for (const s of WAIVER_SECTIONS) if (!bool(fd, `agree_${s.id}`)) return { error: `Please read and tick "${s.title}".` };
+  if (!validSignature(signature)) return { error: "Please draw your signature in the box." };
+
+  const isMinor = age < MAJORITY;
+  const guardianName = optStr(fd, "guardianName");
+  const guardianSignature = optStr(fd, "guardianSignature");
+  if (isMinor) {
+    if (!guardianName) return { error: `Participants under ${MAJORITY} need a parent or guardian to sign. Enter their name.` };
+    if (!guardianSignature || !validSignature(guardianSignature)) return { error: "The parent/guardian must also sign." };
+    if (!bool(fd, "agree_guardian")) return { error: "The parent/guardian must tick the consent box." };
+  }
+
+  const h = await headers();
+  const ip = h.get("x-nf-client-connection-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+
+  await db.insert(waivers).values({
+    playerId: player.id,
+    version: WAIVER_VERSION,
+    fullName,
+    dateOfBirth,
+    email: optStr(fd, "email"),
+    phone: optStr(fd, "phone"),
+    emergencyName,
+    emergencyPhone,
+    medicalNotes: optStr(fd, "medicalNotes"),
+    isMinor,
+    guardianName: isMinor ? guardianName : null,
+    guardianSignature: isMinor ? guardianSignature : null,
+    signature,
+    mediaConsent: true,
+    ipAddress: ip,
+    userAgent: h.get("user-agent")?.slice(0, 300) ?? null,
+  });
+  await db
+    .update(players)
+    .set({
+      dateOfBirth: player.dateOfBirth ?? dateOfBirth,
+      email: player.email ?? optStr(fd, "email"),
+      phone: player.phone ?? optStr(fd, "phone"),
+    })
+    .where(eq(players.id, player.id));
+  await audit(null, "waiver.signed", { playerId: player.id, name: fullName });
+  revalidatePath("/", "layout");
+  redirect(`/waiver/${token}?signed=1`);
+}

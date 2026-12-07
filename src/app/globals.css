@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anton", "Impact", ui-sans-serif, sans-serif;
+
+  --color-ink: #08080a;
+  --color-surface: #111115;
+  --color-surface-2: #18181e;
+  --color-surface-3: #212129;
+  --color-line: #26262f;
+  --color-line-2: #34343f;
+  --color-fg: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-subtle: #71717a;
+  --color-gold: #ffc21a;
+  --color-gold-2: #ffd666;
+  --color-gold-deep: #d99e00;
+  --color-live: #ff3b47;
+  --color-win: #22c55e;
+  --color-draw: #a1a1aa;
+  --color-loss: #ef4444;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-ink text-fg font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    @apply bg-gold text-ink;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-gold;
+  }
+}
+
+@layer components {
+  .display {
+    @apply font-display uppercase tracking-wide leading-[0.95];
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-gold;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+  .btn,
+  .btn-gold,
+  .btn-ghost,
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer select-none;
+  }
+  .btn-gold {
+    @apply bg-gold text-ink hover:bg-gold-2 active:translate-y-px;
+  }
+  .btn-ghost {
+    @apply border border-line-2 bg-surface-2 text-fg hover:bg-surface-3;
+  }
+  .btn-danger {
+    @apply border border-loss/40 bg-loss/10 text-red-300 hover:bg-loss/20;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs rounded-lg;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-sm text-fg placeholder:text-subtle
+      focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/25 transition;
+  }
+  select.input {
+    @apply appearance-none pr-9 bg-no-repeat;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23a1a1aa' stroke-width='2'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-medium text-muted;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider;
+  }
+  .table-base {
+    @apply w-full text-sm;
+  }
+  .table-base th {
+    @apply px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-subtle;
+  }
+  .table-base td {
+    @apply px-3 py-3 border-t border-line;
+  }
+}
+
+/* Pulsing dot for live matches */
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-live);
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* Subtle hexagon texture, echoing the crest */
+.hex-bg {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31L28 1Zm0 64 27 15.5M28 65 1 80.5M28 63v34' fill='none' stroke='%23ffffff' stroke-opacity='.045' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

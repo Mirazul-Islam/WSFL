@@ -1,0 +1,77 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Logo } from "@/components/logo";
+import { FacebookIcon, InstagramIcon, MailIcon, WhatsappIcon } from "@/components/icons";
+import { DesktopNav, MobileNav } from "@/components/site-nav";
+import { NAV } from "@/lib/nav";
+import { LEAGUE } from "@/lib/league";
+
+export const dynamic = "force-dynamic";
+
+export default function SiteLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-40 border-b border-line bg-ink/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Logo />
+          <DesktopNav />
+          <div className="flex items-center gap-2">
+            <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="hidden size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg sm:grid">
+              <InstagramIcon />
+            </a>
+            <Link href="/matches" className="btn-gold hidden sm:inline-flex">
+              Fixtures
+            </Link>
+            <MobileNav />
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">{children}</main>
+
+      <footer className="mt-24 border-t border-line bg-surface">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <div className="flex items-center gap-4">
+              <Image src="/brand/wise-sfl-crest.svg" alt="" width={72} height={72} />
+              <div>
+                <p className="display text-3xl">
+                  Wise <span className="text-gold">SFL</span>
+                </p>
+                <p className="text-sm text-muted">Street Football League · {LEAGUE.city}</p>
+              </div>
+            </div>
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted">
+              A non-profit, community tournament run by {LEAGUE.organizer}. Most matches are streamed live on our Instagram and Facebook.
+            </p>
+          </div>
+          <div>
+            <p className="eyebrow mb-4">League</p>
+            <ul className="grid gap-2 text-sm text-muted">
+              {NAV.map((n) => (
+                <li key={n.href}>
+                  <Link href={n.href} className="hover:text-fg">{n.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="eyebrow mb-4">Contact</p>
+            <ul className="grid gap-3 text-sm text-muted">
+              <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer"><InstagramIcon size={16} />@{LEAGUE.instagram}</a></li>
+              <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} />@{LEAGUE.facebook}</a></li>
+              <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.whatsappLink} target="_blank" rel="noreferrer"><WhatsappIcon size={16} />{LEAGUE.whatsapp}</a></li>
+              <li><a className="flex items-center gap-2.5 hover:text-fg" href={`mailto:${LEAGUE.email}`}><MailIcon size={16} />{LEAGUE.email}</a></li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-line">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-subtle sm:px-6">
+            <span>© {new Date().getFullYear()} {LEAGUE.organizer}. All rights reserved.</span>
+            <Link href="/login" className="hover:text-fg">Staff login</Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

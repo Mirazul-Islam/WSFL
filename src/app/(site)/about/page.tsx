@@ -1,0 +1,87 @@
+import Image from "next/image";
+import type { Metadata } from "next";
+import { FacebookIcon, InstagramIcon, MailIcon, TrophyIcon, WhatsappIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
+import { CHAMPIONS, LEAGUE } from "@/lib/league";
+
+export const metadata: Metadata = { title: "About" };
+
+export default function AboutPage() {
+  const titles = CHAMPIONS.reduce<Record<string, number>>((a, c) => {
+    const k = c.team.replace(/ FC$/, "");
+    a[k] = (a[k] ?? 0) + 1;
+    return a;
+  }, {});
+  const most = Object.entries(titles).sort((a, b) => b[1] - a[1])[0];
+
+  return (
+    <>
+      <PageHeader eyebrow="About the league" title={<>Born on the <span className="text-gold">street</span></>}>
+        Wise SFL is a non-profit, community-run street football tournament organised by {LEAGUE.organizer} in {LEAGUE.city}.
+      </PageHeader>
+      <div className="mx-auto max-w-7xl space-y-16 px-4 pt-12 sm:px-6">
+        <section className="grid items-center gap-10 md:grid-cols-[1fr_1.3fr]">
+          <div className="card hex-bg flex justify-center p-10">
+            <Image src="/brand/wise-sfl-crest.svg" alt="Wise SFL crest" width={280} height={280} />
+          </div>
+          <div className="space-y-4 text-muted">
+            <h2 className="display text-4xl text-fg">12 editions. One trophy.</h2>
+            <p>
+              Every winter, 8–12 teams battle it out eight-a-side at the {LEAGUE.venue}. A group stage decides who reaches the semi-finals,
+              and the champions lift the trophy and take home $1,000.
+            </p>
+            <p>
+              Registration fees cover facility bookings, referees, bibs, balls, prizes, drinks — and the famous bananas. Most matches are
+              streamed live on Instagram and Facebook.
+            </p>
+            {most && (
+              <p className="text-fg">
+                Most titles: <span className="font-semibold text-gold">{most[0]}</span> ({most[1]})
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="display mb-6 text-4xl">Hall of champions</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[...CHAMPIONS].reverse().map((c, i) => (
+              <div key={c.edition} className={`card flex items-center gap-4 p-5 ${i === 0 ? "border-gold/50 bg-gold/5" : ""}`}>
+                <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-gold/10 text-gold">
+                  <TrophyIcon size={22} />
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-widest text-subtle">Edition {String(c.edition).padStart(2, "0")}</p>
+                  <p className="display text-xl">{c.team}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="grid gap-6 md:grid-cols-2">
+          <div className="card p-8">
+            <p className="eyebrow">Register a team</p>
+            <h3 className="display mt-3 text-3xl">${LEAGUE.fees.team} per team</h3>
+            <ul className="mt-4 space-y-2 text-sm text-muted">
+              <li>• Covers the first {LEAGUE.fees.playersIncluded} players ($80 each); extra players ${LEAGUE.fees.extraPlayer}</li>
+              <li>• Rosters of {LEAGUE.roster.min}–{LEAGUE.roster.max} players, max one player under 17</li>
+              <li>• Payment by e-transfer to {LEAGUE.email}</li>
+              <li>• Every player signs the digital waiver before their first match</li>
+            </ul>
+          </div>
+          <div className="card p-8">
+            <p className="eyebrow">Get in touch</p>
+            <h3 className="display mt-3 text-3xl">Sponsorship &amp; info</h3>
+            <div className="mt-5 grid gap-3 text-sm">
+              <a className="btn-ghost justify-start" href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer"><InstagramIcon size={16} /> @{LEAGUE.instagram}</a>
+              <a className="btn-ghost justify-start" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} /> @{LEAGUE.facebook}</a>
+              <a className="btn-ghost justify-start" href={LEAGUE.whatsappLink} target="_blank" rel="noreferrer"><WhatsappIcon size={16} /> {LEAGUE.whatsapp}</a>
+              <a className="btn-ghost justify-start" href={`mailto:${LEAGUE.email}`}><MailIcon size={16} /> {LEAGUE.email}</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}

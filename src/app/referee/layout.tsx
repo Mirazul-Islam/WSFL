@@ -1,0 +1,16 @@
+import { StaffShell } from "@/components/staff-shell";
+import { requireReferee } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: { default: "Referee", template: "%s · Referee · Wise SFL" }, robots: { index: false } };
+
+export default async function RefereeLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireReferee();
+  const items = [{ href: "/referee", label: "My matches" }];
+  if (user.role === "admin") items.push({ href: "/admin", label: "← Admin console" });
+  return (
+    <StaffShell user={user} items={items} area="Referee">
+      {children}
+    </StaffShell>
+  );
+}

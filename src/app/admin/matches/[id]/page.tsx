@@ -1,0 +1,80 @@
+import { inArray } from "drizzle-orm";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { deleteEventAdmin, deleteMatch, recordForfeit } from "@/app/admin/actions";
+import { MatchForm } from "@/components/admin-forms";
+import { ActionButton, ActionForm, Field, Submit } from "@/components/forms";
+import { CardIcon } from "@/components/icons";
+import { AdminHeader, Panel } from "@/components/staff-shell";
+import { getGroups, getMatchDetail, getTeams } from "@/lib/queries";
+
+export const metadata = { title: "Match" };
+
+export default async function AdminMatch({ params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id);
+  const m = await getMatchDetail(id);
+  if (!m) notFound();
+  const [teamList, groupList, refs] = await Promise.all([
+    getTeams(m.seasonId),
+    getGroups(m.seasonId),
+    db.query.users.findMany({ where: inArray(users.role, ["referee", "admin"]), columns: { id: true, name: true, active: true } }),
+  ]);
+  const home = m.homeTeam?.name ?? m.homeLabel ?? "Home";
+  const away = m.awayTeam?.name ?? m.awayLabel ?? "Away";
+
+  return (
+    <div className="space-y-6">
+      <AdminHeader title={`${home} v ${away}`} sub={m.status === "scheduled" ? "Not started" : `${m.homeScore}–${m.awayScore} · ${m.status}`}>
+        <Link href={`/referee/matches/${m.id}`} className="btn-gold">Open live console</Link>
+        <Link href={`/matches/${m.id}`} className="btn-ghost" target="_blank">Public page ↗</Link>
+      </AdminHeader>
+
+      <Panel title="Match details">
+        <MatchForm match={m} seasonId={m.seasonId} teams={teamList} groups={groupList} referees={refs.filter((r) => r.active || r.id === m.refereeId)} />
+      </Panel>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Panel title={`Events (${m.events.length})`}>
+          <ul className="divide-y divide-line">
+            {m.events.map((e) => (
+              <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm">
+                <span className="w-10 font-display text-gold">{e.minute ?? "–"}&apos;</span>
+                {e.type === "yellow" ? <CardIcon color="yellow" /> : e.type === "red" ? <CardIcon color="red" /> : <span>⚽</span>}
+                <span className="flex-1">
+                  {e.player ? `${e.player.firstName} ${e.player.lastName}` : "—"}{" "}
+                  <span className="text-muted">· {e.type.replace("_", " ")} · {e.teamId === m.homeTeamId ? home : away}</span>
+                </span>
+                <ActionButton action={deleteEventAdmin.bind(null, e.id)} confirm="Delete this event?" variant="danger" className="btn-sm">✕</ActionButton>
+              </li>
+            ))}
+            {m.events.length === 0 && <li className="py-6 text-center text-sm text-muted">No events. Referees record goals and cards from the live console.</li>}
+          </ul>
+        </Panel>
+        <Panel title="No-show / forfeit">
+          <p className="mb-4 text-sm text-muted">Handbook: a missed match is a 3–0 win for the opponent and a 5-point deduction for the absent team. Forfeit goals don&apos;t count toward player stats.</p>
+          <ActionForm action={recordForfeit.bind(null, m.id)} className="grid gap-4 sm:grid-cols-2" confirm="Record this forfeit?">
+            <Field label="Team that forfeited">
+              <select className="input" name="side" defaultValue={m.forfeitBy ?? ""}>
+                <option value="">— None (clear forfeit) —</option>
+                <option value="home">{home}</option>
+                <option value="away">{away}</option>
+              </select>
+            </Field>
+            <Field label="Points to deduct"><input className="input" type="number" name="deduct" min={0} defaultValue={5} /></Field>
+            <Field label="Reason" className="sm:col-span-2"><input className="input" name="reason" defaultValue="Missed match (no-show)" /></Field>
+            <div className="sm:col-span-2"><Submit variant="ghost">Apply</Submit></div>
+          </ActionForm>
+        </Panel>
+      </div>
+
+      <Panel title="Danger zone">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">Deleting a match also deletes its goals and cards.</p>
+          <ActionButton action={deleteMatch.bind(null, m.id)} confirm="Delete this match permanently?" variant="danger">Delete match</ActionButton>
+        </div>
+      </Panel>
+    </div>
+  );
+}

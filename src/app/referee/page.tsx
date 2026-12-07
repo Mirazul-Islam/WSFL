@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { claimMatch } from "./actions";
+import { ActionButton } from "@/components/forms";
+import { AdminHeader } from "@/components/staff-shell";
+import { TeamBadge } from "@/components/team-badge";
+import { requireReferee } from "@/lib/auth";
+import { getActiveSeason, getMatches, isLive, type MatchWithTeams } from "@/lib/queries";
+import { formatDateTime, localDateKey } from "@/lib/time";
+import { cn } from "@/lib/utils";
+
+export const metadata = { title: "My matches" };
+
+export default async function RefereeHome() {
+  const me = await requireReferee();
+  const season = await getActiveSeason();
+  const all = season ? await getMatches(season.id) : [];
+  const today = localDateKey(new Date());
+  const mine = all.filter((m) => me.role === "admin" || m.refereeId === me.id);
+  const open = all.filter((m) => !m.refereeId && m.status === "scheduled");
+  const live = mine.filter(isLive);
+  const todays = mine.filter((m) => !isLive(m) && m.kickoffAt && localDateKey(m.kickoffAt) === today);
+  const upcoming = mine.filter((m) => m.status === "scheduled" && m.kickoffAt && localDateKey(m.kickoffAt) > today).slice(0, 12);
+  const recent = mine.filter((m) => m.status === "finished").slice(-6).reverse();
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      <AdminHeader title={`Hi, ${me.name.split(" ")[0]}`} sub={me.role === "admin" ? "As an admin you can run any match." : "Your assigned matches. Tap one to open the live console."} />
+      <Group title="Live now" ms={live} highlight />
+      <Group title="Today" ms={todays} />
+      <Group title="Upcoming" ms={upcoming} />
+      {me.role !== "admin" && open.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">Unassigned — claim a match</h2>
+          <div className="card divide-y divide-line">
+            {open.slice(0, 10).map((m) => (
+              <div key={m.id} className="flex items-center gap-3 px-4 py-3 text-sm">
+                <span className="flex-1">{m.homeTeam?.name ?? m.homeLabel} v {m.awayTeam?.name ?? m.awayLabel}<span className="block text-xs text-muted">{formatDateTime(m.kickoffAt)}</span></span>
+                <ActionButton action={claimMatch.bind(null, m.id)} className="btn-sm">Claim</ActionButton>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      <Group title="Recently finished" ms={recent} />
+      {mine.length === 0 && <div className="card py-14 text-center text-muted">No matches assigned to you yet.</div>}
+    </div>
+  );
+}
+
+function Group({ title, ms, highlight }: { title: string; ms: MatchWithTeams[]; highlight?: boolean }) {
+  if (!ms.length) return null;
+  return (
+    <section>
+      <h2 className={cn("mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider", highlight ? "text-live" : "text-muted")}>
+        {highlight && <span className="live-dot" />}{title}
+      </h2>
+      <div className="grid gap-3">
+        {ms.map((m) => (
+          <Link key={m.id} href={`/referee/matches/${m.id}`} className={cn("card flex items-center gap-4 p-4 transition hover:border-line-2", highlight && "border-live/40")}>
+            <div className="flex flex-1 items-center gap-3">
+              <TeamBadge team={m.homeTeam} size={30} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{m.homeTeam?.name ?? m.homeLabel ?? "TBD"} <span className="text-subtle">v</span> {m.awayTeam?.name ?? m.awayLabel ?? "TBD"}</p>
+                <p className="text-xs text-muted">{formatDateTime(m.kickoffAt)}{m.field ? ` · ${m.field}` : ""}</p>
+              </div>
+              <TeamBadge team={m.awayTeam} size={30} />
+            </div>
+            <span className="display shrink-0 whitespace-nowrap text-2xl tabular-nums">{m.status === "scheduled" ? "→" : `${m.homeScore}–${m.awayScore}`}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}

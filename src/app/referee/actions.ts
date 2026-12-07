@@ -1,0 +1,146 @@
+"use server";
+
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { db } from "@/db";
+import { matchEvents, matches, players, type EventType, type Match, type User } from "@/db/schema";
+import { audit, requireReferee } from "@/lib/auth";
+import { recalcScore } from "@/lib/queries";
+
+type R = { error?: string; ok?: string };
+
+function canOfficiate(u: User, m: Match) {
+  return u.role === "admin" || m.refereeId === u.id;
+}
+
+async function load(matchId: number) {
+  const me = await requireReferee();
+  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  if (!m) return { me, m: null, error: "Match not found." };
+  if (!canOfficiate(me, m)) return { me, m, error: "You're not the referee for this match. Ask an admin to assign you, or claim it if unassigned." };
+  return { me, m, error: null };
+}
+
+const refresh = (_matchId: number) => revalidatePath("/", "layout");
+
+export async function claimMatch(matchId: number): Promise<R> {
+  const me = await requireReferee();
+  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  if (!m) return { error: "Match not found." };
+  if (m.refereeId && m.refereeId !== me.id && me.role !== "admin") return { error: "Another referee is assigned." };
+  await db.update(matches).set({ refereeId: me.id, updatedAt: new Date() }).where(eq(matches.id, matchId));
+  await audit(me.id, "match.claim", { matchId });
+  refresh(matchId);
+  return { ok: "You're now the referee for this match." };
+}
+
+export type Control = "start1" | "halftime" | "start2" | "fulltime" | "reopen" | "reset";
+
+export async function matchControl(matchId: number, action: Control): Promise<R> {
+  const { me, m, error } = await load(matchId);
+  if (error || !m) return { error: error ?? "Not found" };
+  const now = new Date();
+  const patch: Partial<Match> = { updatedAt: now };
+  switch (action) {
+    case "start1":
+      if (!m.homeTeamId || !m.awayTeamId) return { error: "Both teams must be set before kick-off." };
+      Object.assign(patch, { status: "live", firstHalfStartedAt: now, secondHalfStartedAt: null, endedAt: null });
+      break;
+    case "halftime":
+      Object.assign(patch, { status: "halftime" });
+      break;
+    case "start2":
+      Object.assign(patch, { status: "live", secondHalfStartedAt: now });
+      break;
+    case "fulltime":
+      Object.assign(patch, { status: "finished", endedAt: now });
+      break;
+    case "reopen":
+      Object.assign(patch, { status: "live", endedAt: null });
+      break;
+    case "reset":
+      if (me.role !== "admin") return { error: "Only admins can reset a match." };
+      await db.delete(matchEvents).where(eq(matchEvents.matchId, matchId));
+      Object.assign(patch, { status: "scheduled", firstHalfStartedAt: null, secondHalfStartedAt: null, endedAt: null, homeScore: 0, awayScore: 0, homePens: null, awayPens: null, forfeitBy: null });
+      break;
+  }
+  await db.update(matches).set(patch).where(eq(matches.id, matchId));
+  await audit(me.id, `match.${action}`, { matchId });
+  refresh(matchId);
+  return {};
+}
+
+export async function addMatchEvent(
+  matchId: number,
+  input: { type: EventType; side: "home" | "away"; playerId: number | null; minute: number | null; note?: string },
+): Promise<R> {
+  const { me, m, error } = await load(matchId);
+  if (error || !m) return { error: error ?? "Not found" };
+  if (m.status === "scheduled") return { error: "Kick off the match first." };
+  const sideTeam = input.side === "home" ? m.homeTeamId : m.awayTeamId;
+  const otherTeam = input.side === "home" ? m.awayTeamId : m.homeTeamId;
+  if (!sideTeam || !otherTeam) return { error: "Teams not set." };
+
+  if (input.playerId) {
+    const p = await db.query.players.findFirst({ where: eq(players.id, input.playerId) });
+    if (!p || p.teamId !== sideTeam) return { error: "That player isn't on this team." };
+  }
+  // Own goals are credited to the opponent; the player is from the side that conceded.
+  const creditedTeam = input.type === "own_goal" ? otherTeam : sideTeam;
+  const minute = input.minute != null && Number.isFinite(input.minute) ? Math.max(0, Math.min(130, Math.round(input.minute))) : null;
+
+  await db.insert(matchEvents).values({ matchId, teamId: creditedTeam, playerId: input.playerId, type: input.type, minute, note: input.note ?? null, createdBy: me.id });
+
+  let extra = "";
+  if (input.playerId && input.type === "yellow") {
+    const yellows = await db.query.matchEvents.findMany({
+      where: and(eq(matchEvents.matchId, matchId), eq(matchEvents.playerId, input.playerId), eq(matchEvents.type, "yellow")),
+    });
+    if (yellows.length === 2) {
+      await db.insert(matchEvents).values({ matchId, teamId: sideTeam, playerId: input.playerId, type: "red", minute, note: "Second yellow", createdBy: me.id });
+      input = { ...input, type: "red" };
+      extra = " Second yellow → red card issued.";
+    }
+  }
+  if (input.playerId && input.type === "red") {
+    await db
+      .update(players)
+      .set({ status: "suspended", statusNote: `Red card in match #${matchId} — suspension length to be set by referee/admin` })
+      .where(eq(players.id, input.playerId));
+    extra += " Player marked as suspended.";
+  }
+  if (["goal", "penalty_goal", "own_goal"].includes(input.type)) await recalcScore(matchId);
+  await audit(me.id, "event.add", { matchId, ...input });
+  refresh(matchId);
+  return { ok: `Recorded.${extra}` };
+}
+
+export async function removeMatchEvent(eventId: number): Promise<R> {
+  const e = await db.query.matchEvents.findFirst({ where: eq(matchEvents.id, eventId) });
+  if (!e) return { error: "Event not found." };
+  const { me, error } = await load(e.matchId);
+  if (error) return { error };
+  await db.delete(matchEvents).where(eq(matchEvents.id, eventId));
+  await recalcScore(e.matchId);
+  await audit(me.id, "event.remove", { eventId, matchId: e.matchId, type: e.type });
+  refresh(e.matchId);
+  return {};
+}
+
+export async function savePenalties(matchId: number, home: number | null, away: number | null): Promise<R> {
+  const { me, error } = await load(matchId);
+  if (error) return { error };
+  await db.update(matches).set({ homePens: home, awayPens: away, updatedAt: new Date() }).where(eq(matches.id, matchId));
+  await audit(me.id, "match.penalties", { matchId, home, away });
+  refresh(matchId);
+  return { ok: "Shoot-out saved." };
+}
+
+export async function saveReport(matchId: number, report: string): Promise<R> {
+  const { me, error } = await load(matchId);
+  if (error) return { error };
+  await db.update(matches).set({ refereeReport: report.slice(0, 5000) || null, updatedAt: new Date() }).where(eq(matches.id, matchId));
+  await audit(me.id, "match.report", { matchId });
+  refresh(matchId);
+  return { ok: "Report saved." };
+}

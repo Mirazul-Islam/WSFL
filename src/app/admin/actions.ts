@@ -1,0 +1,479 @@
+"use server";
+
+import { and, count, eq, inArray, ne } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/db";
+import {
+  deductions, groups, matchEvents, matches, players, seasons, teams, users, waivers,
+  type MatchStage, type MatchStatus, type PlayerStatus, type Role,
+} from "@/db/schema";
+import { audit, hashPassword, requireAdmin } from "@/lib/auth";
+import { LEAGUE } from "@/lib/league";
+import { getStandings, recalcScore } from "@/lib/queries";
+import { ageOn, localToUtc, parseLocalInput } from "@/lib/time";
+import { bool, initials, optInt, optStr, str, token, type ActionResult } from "@/lib/utils";
+
+const refresh = () => revalidatePath("/", "layout");
+
+function validImage(v: string | null, maxKb = 400) {
+  if (!v) return null;
+  if (!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(v)) throw new Error("Unsupported image format");
+  if (v.length > maxKb * 1024 * 1.37) throw new Error("Image is too large");
+  return v;
+}
+
+// =============================================================== seasons & groups
+
+export async function saveSeason(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const id = optInt(fd, "id");
+  const values = {
+    name: str(fd, "name"),
+    label: str(fd, "label"),
+    startsOn: optStr(fd, "startsOn"),
+    paymentDeadline: optStr(fd, "paymentDeadline"),
+    venue: str(fd, "venue") || LEAGUE.venue,
+    qualifiersPerGroup: Math.max(1, optInt(fd, "qualifiersPerGroup") ?? 2),
+    isActive: bool(fd, "isActive"),
+  };
+  if (!values.name) return { error: "Season name is required." };
+  let seasonId = id;
+  if (id) await db.update(seasons).set(values).where(eq(seasons.id, id));
+  else {
+    const [s] = await db.insert(seasons).values(values).returning();
+    seasonId = s.id;
+    await db.insert(groups).values([
+      { seasonId: s.id, name: "A", sortOrder: 0 },
+      { seasonId: s.id, name: "B", sortOrder: 1 },
+    ]);
+  }
+  if (values.isActive && seasonId) await db.update(seasons).set({ isActive: false }).where(ne(seasons.id, seasonId));
+  await audit(me.id, id ? "season.update" : "season.create", values);
+  refresh();
+  if (!id) redirect(`/admin/season?id=${seasonId}`);
+  return { ok: "Season saved." };
+}
+
+export async function addGroup(seasonId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const name = str(fd, "name");
+  if (!name) return { error: "Group name is required." };
+  const [{ n }] = await db.select({ n: count() }).from(groups).where(eq(groups.seasonId, seasonId));
+  await db.insert(groups).values({ seasonId, name, sortOrder: n });
+  refresh();
+  return { ok: `Group ${name} added.` };
+}
+
+export async function deleteGroup(id: number) {
+  const me = await requireAdmin();
+  await db.delete(groups).where(eq(groups.id, id));
+  await audit(me.id, "group.delete", { id });
+  refresh();
+}
+
+// =============================================================== teams
+
+export async function saveTeam(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const id = optInt(fd, "id");
+  const name = str(fd, "name");
+  if (!name) return { error: "Team name is required." };
+  let logo: string | null;
+  try {
+    logo = validImage(optStr(fd, "logo"));
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  const values = {
+    name,
+    shortName: (str(fd, "shortName") || initials(name)).toUpperCase().slice(0, 4),
+    primaryColor: str(fd, "primaryColor") || "#FFC21A",
+    secondaryColor: str(fd, "secondaryColor") || "#0B0B0E",
+    groupId: optInt(fd, "groupId"),
+    captainName: optStr(fd, "captainName"),
+    contactEmail: optStr(fd, "contactEmail"),
+    contactPhone: optStr(fd, "contactPhone"),
+    amountPaid: optInt(fd, "amountPaid") ?? 0,
+    notes: optStr(fd, "notes"),
+    logo,
+  };
+  if (id) {
+    await db.update(teams).set(values).where(eq(teams.id, id));
+    await audit(me.id, "team.update", { id, name });
+    refresh();
+    return { ok: "Team saved." };
+  }
+  const seasonId = optInt(fd, "seasonId");
+  if (!seasonId) return { error: "No active season. Create one first." };
+  const [t] = await db.insert(teams).values({ ...values, seasonId, waiverToken: token() }).returning();
+  await audit(me.id, "team.create", { id: t.id, name });
+  refresh();
+  redirect(`/admin/teams/${t.id}`);
+}
+
+export async function deleteTeam(id: number) {
+  const me = await requireAdmin();
+  const t = await db.query.teams.findFirst({ where: eq(teams.id, id) });
+  await db.delete(teams).where(eq(teams.id, id));
+  await audit(me.id, "team.delete", { id, name: t?.name });
+  refresh();
+  redirect("/admin/teams");
+}
+
+export async function rotateTeamWaiverLink(id: number) {
+  const me = await requireAdmin();
+  await db.update(teams).set({ waiverToken: token() }).where(eq(teams.id, id));
+  await audit(me.id, "team.waiver_link_reset", { id });
+  refresh();
+}
+
+// =============================================================== players
+
+async function checkRosterRules(teamId: number, playerId: number | null, dob: string | null) {
+  const roster = await db.query.players.findMany({ where: eq(players.teamId, teamId) });
+  const others = roster.filter((p) => p.id !== playerId);
+  if (!playerId && others.length >= LEAGUE.roster.max) return `Roster is full (${LEAGUE.roster.max} players max).`;
+  if (dob && ageOn(dob) < 17) {
+    const u17 = others.filter((p) => p.dateOfBirth && ageOn(p.dateOfBirth) < 17);
+    if (u17.length) return `Only one player under 17 is allowed per team (${u17[0].firstName} ${u17[0].lastName} is already registered).`;
+  }
+  return null;
+}
+
+export async function savePlayer(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const id = optInt(fd, "id");
+  const teamId = optInt(fd, "teamId");
+  if (!teamId) return { error: "Team is required." };
+  const firstName = str(fd, "firstName");
+  const lastName = str(fd, "lastName");
+  if (!firstName || !lastName) return { error: "First and last name are required." };
+  let photo: string | null;
+  try {
+    photo = validImage(optStr(fd, "photo"), 300);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  const dateOfBirth = optStr(fd, "dateOfBirth");
+  const problem = await checkRosterRules(teamId, id, dateOfBirth);
+  if (problem) return { error: problem };
+
+  const values = {
+    teamId,
+    firstName,
+    lastName,
+    jerseyNumber: optInt(fd, "jerseyNumber"),
+    position: optStr(fd, "position"),
+    dateOfBirth,
+    email: optStr(fd, "email"),
+    phone: optStr(fd, "phone"),
+    photo,
+    isCaptain: bool(fd, "isCaptain"),
+    status: (str(fd, "status") || "active") as PlayerStatus,
+    statusNote: optStr(fd, "statusNote"),
+  };
+  let pid = id;
+  if (id) await db.update(players).set(values).where(eq(players.id, id));
+  else {
+    const [p] = await db.insert(players).values({ ...values, waiverToken: token() }).returning();
+    pid = p.id;
+  }
+  if (values.isCaptain && pid) {
+    await db.update(players).set({ isCaptain: false }).where(and(eq(players.teamId, teamId), ne(players.id, pid)));
+    await db.update(teams).set({ captainName: `${firstName} ${lastName}` }).where(eq(teams.id, teamId));
+  }
+  await audit(me.id, id ? "player.update" : "player.create", { id: pid, name: `${firstName} ${lastName}`, status: values.status });
+  refresh();
+  return { ok: id ? "Player saved." : `${firstName} added.` };
+}
+
+/** Quick roster entry: one player per line, e.g. "10, Jamal Ahmed" or "Jamal Ahmed". */
+export async function bulkAddPlayers(teamId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const lines = str(fd, "lines").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return { error: "Paste at least one name." };
+  const [{ n }] = await db.select({ n: count() }).from(players).where(eq(players.teamId, teamId));
+  if (n + lines.length > LEAGUE.roster.max) return { error: `That would exceed the ${LEAGUE.roster.max}-player roster limit (currently ${n}).` };
+  const rows = lines.map((l) => {
+    const m = l.match(/^#?(\d{1,2})\s*[,.\-–:]?\s+(.+)$/);
+    const num = m ? parseInt(m[1], 10) : null;
+    const name = (m ? m[2] : l).replace(/\s+/g, " ").trim();
+    const [first, ...rest] = name.split(" ");
+    return { teamId, firstName: first, lastName: rest.join(" ") || "-", jerseyNumber: num, waiverToken: token() };
+  });
+  await db.insert(players).values(rows);
+  await audit(me.id, "player.bulk_create", { teamId, count: rows.length });
+  refresh();
+  return { ok: `Added ${rows.length} player(s).` };
+}
+
+export async function deletePlayer(id: number) {
+  const me = await requireAdmin();
+  const p = await db.query.players.findFirst({ where: eq(players.id, id) });
+  await db.delete(players).where(eq(players.id, id));
+  await audit(me.id, "player.delete", { id, name: p ? `${p.firstName} ${p.lastName}` : null });
+  refresh();
+}
+
+export async function setPlayerStatus(id: number, status: PlayerStatus) {
+  const me = await requireAdmin();
+  await db.update(players).set({ status, statusNote: status === "active" ? null : undefined }).where(eq(players.id, id));
+  await audit(me.id, "player.status", { id, status });
+  refresh();
+}
+
+export async function voidWaiver(playerId: number) {
+  const me = await requireAdmin();
+  await db.delete(waivers).where(eq(waivers.playerId, playerId));
+  await db.update(players).set({ waiverToken: token() }).where(eq(players.id, playerId));
+  await audit(me.id, "waiver.void", { playerId });
+  refresh();
+}
+
+// =============================================================== matches
+
+export async function saveMatch(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const id = optInt(fd, "id");
+  const homeTeamId = optInt(fd, "homeTeamId");
+  const awayTeamId = optInt(fd, "awayTeamId");
+  if (homeTeamId && homeTeamId === awayTeamId) return { error: "A team can't play itself." };
+  const stage = (str(fd, "stage") || "group") as MatchStage;
+  const values = {
+    stage,
+    groupId: stage === "group" ? optInt(fd, "groupId") : null,
+    round: optInt(fd, "round"),
+    homeTeamId,
+    awayTeamId,
+    homeLabel: optStr(fd, "homeLabel"),
+    awayLabel: optStr(fd, "awayLabel"),
+    kickoffAt: parseLocalInput(str(fd, "kickoffAt")),
+    field: optStr(fd, "field"),
+    refereeId: optInt(fd, "refereeId"),
+    halfLength: optInt(fd, "halfLength") ?? (stage === "final" ? 30 : 25),
+    streamUrl: optStr(fd, "streamUrl"),
+    notes: optStr(fd, "notes"),
+    status: (str(fd, "status") || "scheduled") as MatchStatus,
+    updatedAt: new Date(),
+  };
+  if (stage === "group" && !values.groupId && homeTeamId) {
+    const t = await db.query.teams.findFirst({ where: eq(teams.id, homeTeamId) });
+    values.groupId = t?.groupId ?? null;
+  }
+  if (id) {
+    await db.update(matches).set(values).where(eq(matches.id, id));
+    if (fd.has("homeScore")) {
+      const hs = optInt(fd, "homeScore"), as = optInt(fd, "awayScore");
+      const hp = optInt(fd, "homePens"), ap = optInt(fd, "awayPens");
+      await db.update(matches).set({ homeScore: hs ?? 0, awayScore: as ?? 0, homePens: hp, awayPens: ap }).where(eq(matches.id, id));
+    }
+    await audit(me.id, "match.update", { id, status: values.status });
+    refresh();
+    return { ok: "Match saved." };
+  }
+  const seasonId = optInt(fd, "seasonId");
+  if (!seasonId) return { error: "No active season." };
+  const [m] = await db.insert(matches).values({ ...values, seasonId }).returning();
+  await audit(me.id, "match.create", { id: m.id });
+  refresh();
+  redirect(`/admin/matches/${m.id}`);
+}
+
+export async function deleteMatch(id: number) {
+  const me = await requireAdmin();
+  await db.delete(matches).where(eq(matches.id, id));
+  await audit(me.id, "match.delete", { id });
+  refresh();
+  redirect("/admin/matches");
+}
+
+/** Record a no-show / forfeit: 3–0 to the opponent, optional 5-point deduction (handbook). */
+export async function recordForfeit(matchId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const side = str(fd, "side") as "home" | "away" | "";
+  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  if (!m) return { error: "Match not found." };
+  if (!side) {
+    await db.update(matches).set({ forfeitBy: null, updatedAt: new Date() }).where(eq(matches.id, matchId));
+    await recalcScore(matchId);
+    refresh();
+    return { ok: "Forfeit removed." };
+  }
+  await db.update(matches).set({ forfeitBy: side, status: "finished", endedAt: m.endedAt ?? new Date(), updatedAt: new Date() }).where(eq(matches.id, matchId));
+  await recalcScore(matchId);
+  const offender = side === "home" ? m.homeTeamId : m.awayTeamId;
+  const pts = optInt(fd, "deduct") ?? 0;
+  if (offender && pts > 0) {
+    await db.insert(deductions).values({ seasonId: m.seasonId, teamId: offender, matchId, points: pts, reason: str(fd, "reason") || "Missed match (no-show)", createdBy: me.id });
+  }
+  await audit(me.id, "match.forfeit", { matchId, side, deduct: pts });
+  refresh();
+  return { ok: "Forfeit recorded." };
+}
+
+function roundRobin<T>(items: T[]): [T, T][][] {
+  const list: (T | null)[] = [...items];
+  if (list.length % 2) list.push(null);
+  const n = list.length;
+  const rounds: [T, T][][] = [];
+  for (let r = 0; r < n - 1; r++) {
+    const pairs: [T, T][] = [];
+    for (let i = 0; i < n / 2; i++) {
+      const a = list[i], b = list[n - 1 - i];
+      if (a && b) pairs.push(r % 2 ? [b, a] : [a, b]);
+    }
+    rounds.push(pairs);
+    list.splice(1, 0, list.pop()!);
+  }
+  return rounds;
+}
+
+/** Generates round-robin group fixtures and assigns them to nights/kick-off slots. */
+export async function generateFixtures(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const seasonId = optInt(fd, "seasonId");
+  if (!seasonId) return { error: "No active season." };
+  const startDate = str(fd, "startDate");
+  if (!startDate) return { error: "Pick a start date." };
+  const weekdays = fd.getAll("weekdays").map(Number);
+  const slots = fd.getAll("slots").map(String);
+  if (!weekdays.length) return { error: "Pick at least one match night." };
+  if (!slots.length) return { error: "Pick at least one kick-off time." };
+  const field = optStr(fd, "field");
+  const replace = bool(fd, "replace");
+
+  const groupList = await db.query.groups.findMany({ where: eq(groups.seasonId, seasonId) });
+  const teamList = await db.query.teams.findMany({ where: eq(teams.seasonId, seasonId) });
+
+  // Build per-group rounds, then interleave groups round by round.
+  const perGroup = groupList
+    .map((g) => ({ g, rounds: roundRobin(teamList.filter((t) => t.groupId === g.id)) }))
+    .filter((x) => x.rounds.length);
+  if (!perGroup.length) return { error: "Assign at least two teams to a group first." };
+
+  const queue: { groupId: number; round: number; home: number; away: number }[] = [];
+  const maxRounds = Math.max(...perGroup.map((x) => x.rounds.length));
+  for (let r = 0; r < maxRounds; r++)
+    for (const { g, rounds } of perGroup)
+      for (const [h, a] of rounds[r] ?? []) queue.push({ groupId: g.id, round: r + 1, home: h.id, away: a.id });
+
+  if (replace) {
+    const old = await db.query.matches.findMany({ where: and(eq(matches.seasonId, seasonId), eq(matches.stage, "group"), eq(matches.status, "scheduled")) });
+    if (old.length) await db.delete(matches).where(inArray(matches.id, old.map((m) => m.id)));
+  }
+
+  // Walk the calendar from the start date, filling slots; a team never plays twice on the same night.
+  const rows: (typeof matches.$inferInsert)[] = [];
+  const day = new Date(`${startDate}T12:00:00Z`);
+  let guard = 0;
+  while (queue.length && guard++ < 400) {
+    if (weekdays.includes(day.getUTCDay())) {
+      const key = day.toISOString().slice(0, 10);
+      const busy = new Set<number>();
+      for (const slot of [...slots].sort()) {
+        const idx = queue.findIndex((q) => !busy.has(q.home) && !busy.has(q.away));
+        if (idx === -1) break;
+        const q = queue.splice(idx, 1)[0];
+        busy.add(q.home).add(q.away);
+        rows.push({ seasonId, stage: "group", groupId: q.groupId, round: q.round, homeTeamId: q.home, awayTeamId: q.away, kickoffAt: localToUtc(key, slot), field, halfLength: 25 });
+      }
+    }
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  if (rows.length) await db.insert(matches).values(rows);
+  await audit(me.id, "fixtures.generate", { count: rows.length, startDate });
+  refresh();
+  return { ok: `Created ${rows.length} group-stage fixtures${queue.length ? ` (${queue.length} could not be placed — add more nights/slots)` : ""}.` };
+}
+
+/** Creates semi-finals from the current table (1A v 2B, 1B v 2A — or 1v4, 2v3 with one group) plus a final. */
+export async function createKnockouts(seasonId: number) {
+  const me = await requireAdmin();
+  const tables = await getStandings(seasonId);
+  const pairs: [number | null, number | null, string, string][] = [];
+  if (tables.length >= 2) {
+    const [a, b] = tables;
+    pairs.push([a.rows[0]?.team.id ?? null, b.rows[1]?.team.id ?? null, `1st Group ${a.group.name}`, `2nd Group ${b.group.name}`]);
+    pairs.push([b.rows[0]?.team.id ?? null, a.rows[1]?.team.id ?? null, `1st Group ${b.group.name}`, `2nd Group ${a.group.name}`]);
+  } else if (tables.length === 1) {
+    const r = tables[0].rows;
+    pairs.push([r[0]?.team.id ?? null, r[3]?.team.id ?? null, "1st", "4th"]);
+    pairs.push([r[1]?.team.id ?? null, r[2]?.team.id ?? null, "2nd", "3rd"]);
+  }
+  for (const [i, [h, a, hl, al]] of pairs.entries()) {
+    await db.insert(matches).values({ seasonId, stage: "semi", round: i + 1, homeTeamId: h, awayTeamId: a, homeLabel: hl, awayLabel: al, halfLength: 25 });
+  }
+  await db.insert(matches).values({ seasonId, stage: "final", homeLabel: "Winner SF1", awayLabel: "Winner SF2", halfLength: 30 });
+  await audit(me.id, "knockouts.create", { seasonId });
+  refresh();
+}
+
+// =============================================================== discipline
+
+export async function addDeduction(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const teamId = optInt(fd, "teamId");
+  const points = optInt(fd, "points");
+  const reason = str(fd, "reason");
+  if (!teamId || !points || !reason) return { error: "Team, points and reason are required." };
+  const t = await db.query.teams.findFirst({ where: eq(teams.id, teamId) });
+  if (!t) return { error: "Team not found." };
+  await db.insert(deductions).values({ seasonId: t.seasonId, teamId, points, reason, matchId: optInt(fd, "matchId"), createdBy: me.id });
+  await audit(me.id, "deduction.add", { team: t.name, points, reason });
+  refresh();
+  return { ok: `−${points} applied to ${t.name}.` };
+}
+
+export async function deleteDeduction(id: number) {
+  const me = await requireAdmin();
+  await db.delete(deductions).where(eq(deductions.id, id));
+  await audit(me.id, "deduction.delete", { id });
+  refresh();
+}
+
+// =============================================================== users
+
+export async function saveUser(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const id = optInt(fd, "id");
+  const name = str(fd, "name");
+  const email = str(fd, "email").toLowerCase();
+  const role = (str(fd, "role") || "referee") as Role;
+  const password = str(fd, "password");
+  const active = id ? bool(fd, "active") : true;
+  if (!name || !email.includes("@")) return { error: "Name and a valid email are required." };
+  if (!["admin", "referee", "team"].includes(role)) return { error: "Invalid role." };
+  if (role === "team" && !optInt(fd, "teamId")) return { error: "Pick the team this manager belongs to." };
+  if (!id && password.length < 8) return { error: "Set a password of at least 8 characters." };
+  if (id && password && password.length < 8) return { error: "New password must be at least 8 characters." };
+
+  const clash = await db.query.users.findFirst({ where: eq(users.email, email) });
+  if (clash && clash.id !== id) return { error: "Another account already uses that email." };
+
+  if (id === me.id && (role !== "admin" || !active)) return { error: "You can't remove your own admin access." };
+
+  const values = { name, email, role, phone: optStr(fd, "phone"), active, teamId: role === "team" ? optInt(fd, "teamId") : null };
+  if (id) {
+    await db.update(users).set({ ...values, ...(password ? { passwordHash: await hashPassword(password) } : {}) }).where(eq(users.id, id));
+    await audit(me.id, "user.update", { id, email, role, active, passwordReset: !!password });
+    refresh();
+    return { ok: "User saved." };
+  }
+  await db.insert(users).values({ ...values, passwordHash: await hashPassword(password) });
+  await audit(me.id, "user.create", { email, role });
+  refresh();
+  return { ok: `${name} can now sign in as ${role}.` };
+}
+
+// =============================================================== maintenance
+
+export async function deleteEventAdmin(eventId: number) {
+  const me = await requireAdmin();
+  const e = await db.query.matchEvents.findFirst({ where: eq(matchEvents.id, eventId) });
+  if (!e) return;
+  await db.delete(matchEvents).where(eq(matchEvents.id, eventId));
+  await recalcScore(e.matchId);
+  await audit(me.id, "event.delete", { eventId, matchId: e.matchId });
+  refresh();
+}
