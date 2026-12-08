@@ -7,9 +7,9 @@ import { StandingsTable } from "@/components/standings-table";
 import { TeamBadge } from "@/components/team-badge";
 import { Countdown } from "@/components/countdown";
 import { Avatar } from "@/components/avatar";
-import { CHAMPIONS, LEAGUE } from "@/lib/league";
+import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
 import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams, isLive } from "@/lib/queries";
-import { formatDay, formatTime, localToUtc } from "@/lib/time";
+import { formatDay, formatTime, localToUtc , kickoffTime, kickoffDateTime } from "@/lib/time";
 
 export default async function Home() {
   const season = await getActiveSeason();
@@ -85,7 +85,7 @@ export default async function Home() {
                     <span className="font-semibold">{next.homeTeam?.name ?? next.homeLabel ?? "TBD"}</span>
                   </div>
                   <div className="text-center">
-                    <p className="display text-4xl text-gold">{formatTime(next.kickoffAt)}</p>
+                    <p className="display text-4xl text-gold">{kickoffTime(next)}</p>
                     <p className="mt-1 text-xs uppercase tracking-wider text-muted">{next.kickoffAt ? formatDay(next.kickoffAt) : ""}</p>
                   </div>
                   <div className="flex flex-col items-center gap-3 text-center">
@@ -189,7 +189,14 @@ export default async function Home() {
             <div>
               <p className="eyebrow mb-4">Hall of champions</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {[...CHAMPIONS].reverse().slice(0, 6).map((c) => (
+                <div className="flex items-center gap-3 rounded-xl border border-dashed border-gold/60 bg-gold/5 px-3 py-2.5">
+                  <span className="grid size-[18px] shrink-0 place-items-center font-display text-gold">?</span>
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-wider text-gold">Edition {CURRENT_EDITION}</p>
+                    <p className="truncate text-sm font-semibold">Who&apos;s next?</p>
+                  </div>
+                </div>
+                {[...CHAMPIONS].reverse().slice(0, 5).map((c) => (
                   <div key={c.edition} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
                     <TrophyIcon className="shrink-0 text-gold" size={18} />
                     <div className="min-w-0">

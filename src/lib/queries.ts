@@ -50,24 +50,41 @@ export type StandingRow = {
   form: Form[];
 };
 
-export function computeStandings(teamList: Team[], matchList: Match[], deductionList: { teamId: number; points: number }[]) {
+export type PointsRules = { crossoverWin: number; crossoverDraw: number };
+
+/**
+ * Group tables. Group matches: 3 / 1 / 0. Crossover matches (vs the other group) count toward each
+ * team's own group table with the season's crossover points (default 1 for a win, 0 for a draw).
+ */
+export function computeStandings(
+  teamList: Team[],
+  matchList: Match[],
+  deductionList: { teamId: number; points: number }[],
+  rules: PointsRules = { crossoverWin: 1, crossoverDraw: 0 },
+) {
   const rows = new Map<number, StandingRow>();
   for (const t of teamList) {
     rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, deducted: 0, points: 0, form: [] });
   }
   const finished = matchList
-    .filter((m) => m.stage === "group" && m.status === "finished" && m.homeTeamId && m.awayTeamId)
+    .filter((m) => (m.stage === "group" || m.stage === "crossover") && m.status === "finished" && m.homeTeamId && m.awayTeamId)
     .sort((a, b) => (a.kickoffAt?.getTime() ?? 0) - (b.kickoffAt?.getTime() ?? 0));
   for (const m of finished) {
-    const h = rows.get(m.homeTeamId!);
-    const a = rows.get(m.awayTeamId!);
-    if (!h || !a) continue;
-    h.played++; a.played++;
-    h.gf += m.homeScore; h.ga += m.awayScore;
-    a.gf += m.awayScore; a.ga += m.homeScore;
-    if (m.homeScore > m.awayScore) { h.won++; a.lost++; h.form.push("W"); a.form.push("L"); }
-    else if (m.homeScore < m.awayScore) { a.won++; h.lost++; a.form.push("W"); h.form.push("L"); }
-    else { h.drawn++; a.drawn++; h.form.push("D"); a.form.push("D"); }
+    const winPts = m.stage === "crossover" ? rules.crossoverWin : 3;
+    const drawPts = m.stage === "crossover" ? rules.crossoverDraw : 1;
+    const sides = [
+      { r: rows.get(m.homeTeamId!), gf: m.homeScore, ga: m.awayScore },
+      { r: rows.get(m.awayTeamId!), gf: m.awayScore, ga: m.homeScore },
+    ];
+    for (const { r, gf, ga } of sides) {
+      if (!r) continue; // opponent is in the other group's table
+      r.played++;
+      r.gf += gf;
+      r.ga += ga;
+      if (gf > ga) { r.won++; r.points += winPts; r.form.push("W"); }
+      else if (gf < ga) { r.lost++; r.form.push("L"); }
+      else { r.drawn++; r.points += drawPts; r.form.push("D"); }
+    }
   }
   for (const d of deductionList) {
     const r = rows.get(d.teamId);
@@ -75,7 +92,7 @@ export function computeStandings(teamList: Team[], matchList: Match[], deduction
   }
   for (const r of rows.values()) {
     r.gd = r.gf - r.ga;
-    r.points = r.won * 3 + r.drawn - r.deducted;
+    r.points -= r.deducted;
     r.form = r.form.slice(-5);
   }
   return [...rows.values()].sort(
@@ -84,19 +101,21 @@ export function computeStandings(teamList: Team[], matchList: Match[], deduction
 }
 
 export const getStandings = cache(async (seasonId: number) => {
-  const [groupList, teamList, matchList, dedList] = await Promise.all([
+  const [season, groupList, teamList, matchList, dedList] = await Promise.all([
+    db.query.seasons.findFirst({ where: eq(seasons.id, seasonId) }),
     getGroups(seasonId),
     getTeams(seasonId),
     getMatches(seasonId),
     db.select({ teamId: deductions.teamId, points: deductions.points }).from(deductions).where(eq(deductions.seasonId, seasonId)),
   ]);
+  const rules = { crossoverWin: season?.crossoverWinPoints ?? 1, crossoverDraw: season?.crossoverDrawPoints ?? 0 };
   const tables = groupList.map((g) => ({
     group: g,
-    rows: computeStandings(teamList.filter((t) => t.groupId === g.id), matchList, dedList),
+    rows: computeStandings(teamList.filter((t) => t.groupId === g.id), matchList, dedList, rules),
   }));
   const ungrouped = teamList.filter((t) => !t.groupId);
   if (ungrouped.length && (tables.length === 0 || ungrouped.length === teamList.length)) {
-    tables.push({ group: { id: 0, seasonId, name: "League", sortOrder: 99 }, rows: computeStandings(ungrouped, matchList, dedList) });
+    tables.push({ group: { id: 0, seasonId, name: "League", sortOrder: 99 }, rows: computeStandings(ungrouped, matchList, dedList, rules) });
   }
   return tables;
 });

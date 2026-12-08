@@ -27,6 +27,9 @@ export const seasons = pgTable("seasons", {
   paymentDeadline: text("payment_deadline"),
   venue: text("venue").notNull().default("BMO Centre"),
   qualifiersPerGroup: integer("qualifiers_per_group").notNull().default(2),
+  /** Points for crossover (cross-group) matches; group matches are always 3/1/0. */
+  crossoverWinPoints: integer("crossover_win_points").notNull().default(1),
+  crossoverDrawPoints: integer("crossover_draw_points").notNull().default(0),
   isActive: boolean("is_active").notNull().default(false),
   registrationOpen: boolean("registration_open").notNull().default(false),
   createdAt: createdAt(),
@@ -110,7 +113,7 @@ export const waivers = pgTable(
   (t) => [uniqueIndex("waivers_player_uq").on(t.playerId)],
 );
 
-export type MatchStage = "group" | "quarter" | "semi" | "third" | "final" | "friendly";
+export type MatchStage = "group" | "crossover" | "quarter" | "semi" | "third" | "final" | "friendly";
 export type MatchStatus = "scheduled" | "live" | "halftime" | "finished" | "postponed" | "cancelled";
 
 export const matches = pgTable(
@@ -126,6 +129,8 @@ export const matches = pgTable(
     homeLabel: text("home_label"), // placeholder like "Winner SF1" when team not yet known
     awayLabel: text("away_label"),
     kickoffAt: timestamp("kickoff_at", { withTimezone: true }),
+    /** Date is known but kick-off time is still to be confirmed. */
+    timeTbc: boolean("time_tbc").notNull().default(false),
     field: text("field"),
     refereeId: integer("referee_id").references(() => users.id, { onDelete: "set null" }),
     status: text("status").$type<MatchStatus>().notNull().default("scheduled"),

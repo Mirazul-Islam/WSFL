@@ -8,7 +8,7 @@ import { AdminHeader } from "@/components/staff-shell";
 import { TeamBadge } from "@/components/team-badge";
 import { STAGE_LABEL, STATUS_LABEL } from "@/lib/league";
 import { getActiveSeason, getMatches, type MatchWithTeams } from "@/lib/queries";
-import { dayLabel, formatTime, localDateKey } from "@/lib/time";
+import { dayLabel, formatTime, localDateKey , kickoffTime, kickoffDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Schedule" };
@@ -29,12 +29,18 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
     byDay.set(k, [...(byDay.get(k) ?? []), m]);
   }
   const hasKnockouts = all.some((m) => m.stage === "semi" || m.stage === "final");
+  const knockoutsTbd = all.some((m) => (m.stage === "semi" || m.stage === "final") && m.status === "scheduled" && (!m.homeTeamId || !m.awayTeamId));
 
   return (
     <div>
       <AdminHeader title="Schedule" sub={`${all.length} matches · ${all.filter((m) => m.status === "finished").length} played`}>
         <Link href="/admin/matches/generate" className="btn-ghost">⚡ Generate fixtures</Link>
         {!hasKnockouts && <ActionButton action={createKnockouts.bind(null, season.id)} confirm="Create semi-finals from the current table, plus a final?">Create knockouts</ActionButton>}
+        {hasKnockouts && knockoutsTbd && (
+          <ActionButton action={createKnockouts.bind(null, season.id)} confirm="Fill the semi-finals from the current table (A1 v B2, A2 v B1) and the final from the semi-final winners?">
+            Fill knockout teams
+          </ActionButton>
+        )}
         <Link href="/admin/matches/new" className="btn-gold">+ New match</Link>
       </AdminHeader>
       <div className="mb-6 inline-flex flex-wrap rounded-xl border border-line bg-surface p-1">
@@ -49,7 +55,7 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
             <div className="card divide-y divide-line">
               {ms.map((m) => (
                 <Link key={m.id} href={`/admin/matches/${m.id}`} className="grid grid-cols-[70px_1fr_auto] items-center gap-3 px-4 py-3 hover:bg-surface-2 md:grid-cols-[80px_1fr_140px_120px_110px]">
-                  <span className="font-display text-lg text-gold">{formatTime(m.kickoffAt)}</span>
+                  <span className="font-display text-lg text-gold">{kickoffTime(m)}</span>
                   <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
                     <TeamBadge team={m.homeTeam} size={20} />
                     <span className="truncate">{m.homeTeam?.name ?? m.homeLabel ?? "TBD"}</span>

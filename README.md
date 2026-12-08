@@ -63,7 +63,7 @@ Open http://localhost:3000. With the demo data, sign in at `/login` as `admin@wi
    - `AUTH_SECRET`: a long random string (`openssl rand -base64 32`)
    - `NEXT_PUBLIC_SITE_URL`: your public URL, such as `https://wisesfl.ca`. Waiver links use it.
 4. Deploy. Each build runs database migrations first (`npm run netlify:build`).
-5. Visit `/setup` once to create the first admin account.
+5. Visit `/setup` once to create the first admin account. This also loads the official **13th Annual Tournament (Winter 2026)** schedule: 10 teams in Groups A and B, and all 28 matches (5 crossovers, 20 group matches, 2 semi-finals and the final). The schedule lives in `src/lib/schedule-2026.ts`. You can also load it from **Admin → Season → Import schedule**, which is safe to run again.
 
 Don't run the demo seed against production.
 
@@ -83,7 +83,8 @@ Open **`/api/health`** on your site. It lists which settings are missing (it nev
 4. **Schedule**: use **Generate fixtures** to choose match nights and kick-off slots (8 PM to midnight). It builds a round-robin for each group and never schedules a team twice on the same night. Assign referees to each match.
 5. **Match night**: referees sign in on their phones and run the match. Public pages update every 10–15 seconds while a match is live.
 6. **No-shows and lateness**: on the match page, record a forfeit (3–0 and a −5 deduction), or add deductions under **Discipline**.
-7. **Knockouts**: **Create knockouts** seeds the semi-finals from the table (1A v 2B, 1B v 2A) and adds the final.
+7. **Scoring**: group matches give 3 points for a win and 1 for a draw. Crossover matches (against the other group) count in each team's own group table at 1 point for a win; you can change this under **Season**.
+8. **Knockouts**: after the group stage, **Schedule → Fill knockout teams** puts the top two of each group into the semi-finals (A1 v B2, A2 v B1). Once both semis are finished, the same button fills in the final. If a semi-final date is set but its time isn't, tick **Time to be confirmed** on the match.
 
 ## Roles
 

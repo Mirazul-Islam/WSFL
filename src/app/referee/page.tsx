@@ -5,7 +5,7 @@ import { AdminHeader } from "@/components/staff-shell";
 import { TeamBadge } from "@/components/team-badge";
 import { requireReferee } from "@/lib/auth";
 import { getActiveSeason, getMatches, isLive, type MatchWithTeams } from "@/lib/queries";
-import { formatDateTime, localDateKey } from "@/lib/time";
+import { formatDateTime, localDateKey , kickoffTime, kickoffDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "My matches" };
@@ -34,7 +34,7 @@ export default async function RefereeHome() {
           <div className="card divide-y divide-line">
             {open.slice(0, 10).map((m) => (
               <div key={m.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                <span className="flex-1">{m.homeTeam?.name ?? m.homeLabel} v {m.awayTeam?.name ?? m.awayLabel}<span className="block text-xs text-muted">{formatDateTime(m.kickoffAt)}</span></span>
+                <span className="flex-1">{m.homeTeam?.name ?? m.homeLabel} v {m.awayTeam?.name ?? m.awayLabel}<span className="block text-xs text-muted">{kickoffDateTime(m)}</span></span>
                 <ActionButton action={claimMatch.bind(null, m.id)} className="btn-sm">Claim</ActionButton>
               </div>
             ))}
@@ -61,7 +61,7 @@ function Group({ title, ms, highlight }: { title: string; ms: MatchWithTeams[]; 
               <TeamBadge team={m.homeTeam} size={30} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{m.homeTeam?.name ?? m.homeLabel ?? "TBD"} <span className="text-subtle">v</span> {m.awayTeam?.name ?? m.awayLabel ?? "TBD"}</p>
-                <p className="text-xs text-muted">{formatDateTime(m.kickoffAt)}{m.field ? ` · ${m.field}` : ""}</p>
+                <p className="text-xs text-muted">{kickoffDateTime(m)}{m.field ? ` · ${m.field}` : ""}</p>
               </div>
               <TeamBadge team={m.awayTeam} size={30} />
             </div>

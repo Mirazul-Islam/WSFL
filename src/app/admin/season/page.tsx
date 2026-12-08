@@ -2,7 +2,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
 import { groups, seasons } from "@/db/schema";
-import { addGroup, deleteGroup, saveSeason } from "@/app/admin/actions";
+import { addGroup, deleteGroup, importOfficialSchedule, saveSeason } from "@/app/admin/actions";
 import { ActionButton, ActionForm, Field, Submit } from "@/components/forms";
 import { AdminHeader, Panel } from "@/components/staff-shell";
 
@@ -37,9 +37,22 @@ export default async function SeasonPage({ searchParams }: { searchParams: Promi
           <Field label="Tournament start"><input className="input" type="date" name="startsOn" defaultValue={current?.startsOn ?? ""} /></Field>
           <Field label="Payment deadline"><input className="input" type="date" name="paymentDeadline" defaultValue={current?.paymentDeadline ?? ""} /></Field>
           <Field label="Teams qualifying per group"><input className="input" type="number" min={1} max={8} name="qualifiersPerGroup" defaultValue={current?.qualifiersPerGroup ?? 2} /></Field>
+          <Field label="Crossover win points" hint="Group matches are always 3 / 1 / 0."><input className="input" type="number" min={0} max={3} name="crossoverWinPoints" defaultValue={current?.crossoverWinPoints ?? 1} /></Field>
+          <Field label="Crossover draw points"><input className="input" type="number" min={0} max={3} name="crossoverDrawPoints" defaultValue={current?.crossoverDrawPoints ?? 0} /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isActive" defaultChecked={current?.isActive ?? !current} className="size-4 accent-[#FFC21A]" /> Active season (shown on the public site)</label>
           <div className="sm:col-span-2 lg:col-span-3"><Submit>{current ? "Save season" : "Create season"}</Submit></div>
         </ActionForm>
+      </Panel>
+      <Panel title="Official schedule — 13th Annual Tournament (Winter 2026)">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-2xl text-sm text-muted">
+            Loads the 10 teams (Groups A and B) and all 28 matches from the published schedule: 5 crossovers, 20 group matches,
+            2 semi-finals and the final (8 Dec 2026 – 3 Feb 2027). Safe to run again — nothing is duplicated.
+          </p>
+          <ActionForm action={importOfficialSchedule} confirm="Import the official Winter 2026 teams and schedule?">
+            <Submit pendingText="Importing…">Import schedule</Submit>
+          </ActionForm>
+        </div>
       </Panel>
       {current && (
         <Panel title="Groups">

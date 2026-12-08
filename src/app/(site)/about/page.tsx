@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { FacebookIcon, InstagramIcon, MailIcon, TrophyIcon, WhatsappIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
-import { CHAMPIONS, LEAGUE } from "@/lib/league";
+import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
 
 export const metadata: Metadata = { title: "About" };
 
@@ -25,7 +25,7 @@ export default function AboutPage() {
             <Image src="/brand/wise-sfl-crest.svg" alt="Wise SFL crest" width={280} height={280} />
           </div>
           <div className="space-y-4 text-muted">
-            <h2 className="display text-4xl text-fg">12 editions. One trophy.</h2>
+            <h2 className="display text-4xl text-fg">{CHAMPIONS.length} editions. One trophy.</h2>
             <p>
               Every winter, 8–12 teams battle it out eight-a-side at the {LEAGUE.venue}. A group stage decides who reaches the semi-finals,
               and the champions lift the trophy and take home $1,000.
@@ -45,6 +45,7 @@ export default function AboutPage() {
         <section>
           <h2 className="display mb-6 text-4xl">Hall of champions</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <WhosNext />
             {[...CHAMPIONS].reverse().map((c, i) => (
               <div key={c.edition} className={`card flex items-center gap-4 p-5 ${i === 0 ? "border-gold/50 bg-gold/5" : ""}`}>
                 <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-gold/10 text-gold">
@@ -83,5 +84,18 @@ export default function AboutPage() {
         </section>
       </div>
     </>
+  );
+}
+
+function WhosNext() {
+  return (
+    <div className="card relative flex items-center gap-4 overflow-hidden border-dashed border-gold/60 p-5">
+      <div className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full bg-gold/20 blur-2xl" />
+      <div className="grid size-12 shrink-0 place-items-center rounded-xl border-2 border-dashed border-gold/60 font-display text-2xl text-gold">?</div>
+      <div>
+        <p className="text-[11px] uppercase tracking-widest text-gold">Edition {CURRENT_EDITION} · In progress</p>
+        <p className="display text-xl">Who&apos;s next?</p>
+      </div>
+    </div>
   );
 }

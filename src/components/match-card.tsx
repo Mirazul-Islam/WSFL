@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { MatchWithTeams } from "@/lib/queries";
 import { STAGE_LABEL } from "@/lib/league";
-import { formatShortDay, formatTime } from "@/lib/time";
+import { formatShortDay, formatTime , kickoffTime, kickoffDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { LiveClock } from "./live";
 import { TeamBadge } from "./team-badge";
@@ -22,7 +22,7 @@ export function StatusPill({ m }: { m: MatchWithTeams }) {
   if (m.status === "finished") return <span className="pill bg-surface-3 text-muted">{m.forfeitBy ? "Forfeit" : "FT"}</span>;
   if (m.status === "postponed") return <span className="pill bg-amber-500/15 text-amber-300">Postponed</span>;
   if (m.status === "cancelled") return <span className="pill bg-surface-3 text-subtle">Cancelled</span>;
-  return <span className="pill bg-gold/10 text-gold">{formatTime(m.kickoffAt)}</span>;
+  return <span className="pill bg-gold/10 text-gold">{kickoffTime(m)}</span>;
 }
 
 function TeamLine({ m, side }: { m: MatchWithTeams; side: "home" | "away" }) {
@@ -97,7 +97,7 @@ export function MatchRow({ m }: { m: MatchWithTeams }) {
             {m.awayScore}
           </span>
         ) : (
-          <span className="rounded-lg bg-surface-3 px-2.5 py-1 font-display text-lg tracking-wider">{formatTime(m.kickoffAt)}</span>
+          <span className="rounded-lg bg-surface-3 px-2.5 py-1 font-display text-lg tracking-wider">{kickoffTime(m)}</span>
         )}
         <span className="mt-1">
           {showScore ? <StatusPill m={m} /> : <span className="text-[10px] uppercase tracking-wider text-subtle">{m.stage === "group" && m.groupName ? `Group ${m.groupName}` : STAGE_LABEL[m.stage]}</span>}

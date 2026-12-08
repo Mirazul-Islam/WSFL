@@ -69,7 +69,7 @@ export function RefereeConsole({ m, isAdmin }: { m: ConsoleMatch; isAdmin: boole
 
   const live = m.status === "live" || m.status === "halftime";
   const half = m.secondHalfStartedAt ? 2 : 1;
-  const knockout = m.stage !== "group" && m.stage !== "friendly";
+  const knockout = !["group", "crossover", "friendly"].includes(m.stage);
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 pb-24">

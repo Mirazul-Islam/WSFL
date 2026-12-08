@@ -6,7 +6,7 @@ import { RefereeConsole, type ConsoleMatch, type ConsoleTeam } from "@/component
 import { requireReferee } from "@/lib/auth";
 import { STAGE_LABEL } from "@/lib/league";
 import { getMatchDetail, getRosters } from "@/lib/queries";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime , kickoffTime, kickoffDateTime } from "@/lib/time";
 
 export const metadata = { title: "Live console" };
 
@@ -56,7 +56,7 @@ export default async function ConsolePage({ params }: { params: Promise<{ id: st
     <div>
       <div className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center justify-between gap-2 text-sm text-muted">
         <Link href="/referee" className="hover:text-fg">← My matches</Link>
-        <span>{m.stage === "group" && m.group ? `Group ${m.group.name}` : STAGE_LABEL[m.stage]} · {formatDateTime(m.kickoffAt)}{m.field ? ` · ${m.field}` : ""}</span>
+        <span>{m.stage === "group" && m.group ? `Group ${m.group.name}` : STAGE_LABEL[m.stage]} · {kickoffDateTime(m)}{m.field ? ` · ${m.field}` : ""}</span>
       </div>
       {!allowed ? (
         <div className="card mx-auto max-w-3xl p-8 text-center">

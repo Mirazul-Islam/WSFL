@@ -11,6 +11,7 @@ import {
 import { audit, hashPassword, requireAdmin } from "@/lib/auth";
 import { LEAGUE } from "@/lib/league";
 import { getStandings, recalcScore } from "@/lib/queries";
+import { importWinter2026 } from "@/lib/schedule-2026";
 import { ageOn, localToUtc, parseLocalInput } from "@/lib/time";
 import { bool, initials, optInt, optStr, str, token, type ActionResult } from "@/lib/utils";
 
@@ -35,6 +36,8 @@ export async function saveSeason(_: ActionResult, fd: FormData): Promise<ActionR
     paymentDeadline: optStr(fd, "paymentDeadline"),
     venue: str(fd, "venue") || LEAGUE.venue,
     qualifiersPerGroup: Math.max(1, optInt(fd, "qualifiersPerGroup") ?? 2),
+    crossoverWinPoints: Math.max(0, optInt(fd, "crossoverWinPoints") ?? 1),
+    crossoverDrawPoints: Math.max(0, optInt(fd, "crossoverDrawPoints") ?? 0),
     isActive: bool(fd, "isActive"),
   };
   if (!values.name) return { error: "Season name is required." };
@@ -249,6 +252,7 @@ export async function saveMatch(_: ActionResult, fd: FormData): Promise<ActionRe
     homeLabel: optStr(fd, "homeLabel"),
     awayLabel: optStr(fd, "awayLabel"),
     kickoffAt: parseLocalInput(str(fd, "kickoffAt")),
+    timeTbc: bool(fd, "timeTbc"),
     field: optStr(fd, "field"),
     refereeId: optInt(fd, "refereeId"),
     halfLength: optInt(fd, "halfLength") ?? (stage === "final" ? 30 : 25),
@@ -387,25 +391,52 @@ export async function generateFixtures(_: ActionResult, fd: FormData): Promise<A
   return { ok: `Created ${rows.length} group-stage fixtures${queue.length ? ` (${queue.length} could not be placed — add more nights/slots)` : ""}.` };
 }
 
-/** Creates semi-finals from the current table (1A v 2B, 1B v 2A — or 1v4, 2v3 with one group) plus a final. */
+/**
+ * Knockouts. Creates semi-finals (A1 v B2, A2 v B1 — or 1v4, 2v3 with one group) and a final if they don't exist,
+ * otherwise fills in TBD teams: semis from the current table, the final from the semi-final winners.
+ */
 export async function createKnockouts(seasonId: number) {
   const me = await requireAdmin();
   const tables = await getStandings(seasonId);
   const pairs: [number | null, number | null, string, string][] = [];
   if (tables.length >= 2) {
     const [a, b] = tables;
-    pairs.push([a.rows[0]?.team.id ?? null, b.rows[1]?.team.id ?? null, `1st Group ${a.group.name}`, `2nd Group ${b.group.name}`]);
-    pairs.push([b.rows[0]?.team.id ?? null, a.rows[1]?.team.id ?? null, `1st Group ${b.group.name}`, `2nd Group ${a.group.name}`]);
+    pairs.push([a.rows[0]?.team.id ?? null, b.rows[1]?.team.id ?? null, `${a.group.name}1`, `${b.group.name}2`]);
+    pairs.push([a.rows[1]?.team.id ?? null, b.rows[0]?.team.id ?? null, `${a.group.name}2`, `${b.group.name}1`]);
   } else if (tables.length === 1) {
     const r = tables[0].rows;
     pairs.push([r[0]?.team.id ?? null, r[3]?.team.id ?? null, "1st", "4th"]);
     pairs.push([r[1]?.team.id ?? null, r[2]?.team.id ?? null, "2nd", "3rd"]);
   }
-  for (const [i, [h, a, hl, al]] of pairs.entries()) {
-    await db.insert(matches).values({ seasonId, stage: "semi", round: i + 1, homeTeamId: h, awayTeamId: a, homeLabel: hl, awayLabel: al, halfLength: 25 });
+  const all = await db.query.matches.findMany({ where: eq(matches.seasonId, seasonId) });
+  const semis = all.filter((m) => m.stage === "semi").sort((x, y) => (x.round ?? 0) - (y.round ?? 0) || x.id - y.id);
+  const final = all.find((m) => m.stage === "final");
+
+  if (!semis.length) {
+    for (const [i, [h, a, hl, al]] of pairs.entries())
+      await db.insert(matches).values({ seasonId, stage: "semi", round: i + 1, homeTeamId: h, awayTeamId: a, homeLabel: hl, awayLabel: al, halfLength: 25 });
+  } else {
+    for (const [i, m] of semis.entries()) {
+      const p = pairs[i];
+      if (p && m.status === "scheduled" && (!m.homeTeamId || !m.awayTeamId))
+        await db.update(matches).set({ homeTeamId: m.homeTeamId ?? p[0], awayTeamId: m.awayTeamId ?? p[1], updatedAt: new Date() }).where(eq(matches.id, m.id));
+    }
   }
-  await db.insert(matches).values({ seasonId, stage: "final", homeLabel: "Winner SF1", awayLabel: "Winner SF2", halfLength: 30 });
-  await audit(me.id, "knockouts.create", { seasonId });
+  if (!final) {
+    await db.insert(matches).values({ seasonId, stage: "final", homeLabel: "Winner SF1", awayLabel: "Winner SF2", halfLength: 30 });
+  } else if (final.status === "scheduled" && semis.length >= 2) {
+    const winner = (m: (typeof semis)[number]) => {
+      if (m.status !== "finished") return null;
+      if (m.homeScore !== m.awayScore) return m.homeScore > m.awayScore ? m.homeTeamId : m.awayTeamId;
+      if (m.homePens != null && m.awayPens != null && m.homePens !== m.awayPens) return m.homePens > m.awayPens ? m.homeTeamId : m.awayTeamId;
+      return null;
+    };
+    await db
+      .update(matches)
+      .set({ homeTeamId: final.homeTeamId ?? winner(semis[0]), awayTeamId: final.awayTeamId ?? winner(semis[1]), updatedAt: new Date() })
+      .where(eq(matches.id, final.id));
+  }
+  await audit(me.id, "knockouts.update", { seasonId });
   refresh();
 }
 
@@ -476,4 +507,14 @@ export async function deleteEventAdmin(eventId: number) {
   await recalcScore(e.matchId);
   await audit(me.id, "event.delete", { eventId, matchId: e.matchId });
   refresh();
+}
+
+// =============================================================== official schedule
+
+export async function importOfficialSchedule(): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const r = await importWinter2026();
+  await audit(me.id, "schedule.import_winter_2026", r);
+  refresh();
+  return { ok: r.teamsCreated || r.matchesCreated ? `Imported ${r.teamsCreated} teams and ${r.matchesCreated} matches.` : "Everything was already imported — nothing changed." };
 }

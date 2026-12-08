@@ -4,7 +4,7 @@ import { TeamBadge } from "@/components/team-badge";
 import { db } from "@/db";
 import { LEAGUE } from "@/lib/league";
 import { getActiveSeason, getMatches, getRosters, getTeams, isLive } from "@/lib/queries";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime , kickoffTime, kickoffDateTime } from "@/lib/time";
 
 export default async function AdminDashboard() {
   const season = await getActiveSeason();
@@ -59,7 +59,7 @@ export default async function AdminDashboard() {
             {upcoming.map((m) => (
               <li key={m.id}>
                 <Link href={`/admin/matches/${m.id}`} className="flex items-center gap-3 py-3 hover:text-gold">
-                  <span className="w-36 shrink-0 text-xs text-muted">{formatDateTime(m.kickoffAt)}</span>
+                  <span className="w-36 shrink-0 text-xs text-muted">{kickoffDateTime(m)}</span>
                   <TeamBadge team={m.homeTeam} size={20} />
                   <span className="truncate text-sm font-semibold">{m.homeTeam?.name ?? m.homeLabel} <span className="text-subtle">vs</span> {m.awayTeam?.name ?? m.awayLabel}</span>
                   <TeamBadge team={m.awayTeam} size={20} />

@@ -11,7 +11,8 @@ export default async function StandingsPage() {
   return (
     <>
       <PageHeader eyebrow={season ? `${season.name} · ${season.label}` : undefined} title="League table">
-        3 points for a win, 1 for a draw. Points deductions for misconduct, lateness or no-shows are shown in red.
+        Group matches: 3 points for a win, 1 for a draw. Crossover matches against the other group: {season?.crossoverWinPoints ?? 1} point
+        {(season?.crossoverWinPoints ?? 1) === 1 ? "" : "s"} for a win. Points deductions for misconduct, lateness or no-shows are shown in red.
       </PageHeader>
       <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6">
         {tables.map((t) => (

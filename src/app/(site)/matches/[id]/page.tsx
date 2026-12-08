@@ -6,7 +6,7 @@ import { AutoRefresh, LiveClock } from "@/components/live";
 import { TeamBadge } from "@/components/team-badge";
 import { LEAGUE, STAGE_LABEL } from "@/lib/league";
 import { getMatchDetail, getRosters } from "@/lib/queries";
-import { formatDay, formatTime } from "@/lib/time";
+import { formatDay, formatTime , kickoffTime, kickoffDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 type Params = { params: Promise<{ id: string }> };
@@ -56,7 +56,7 @@ export default async function MatchPage({ params }: Params) {
                   {m.awayScore}
                 </p>
               ) : (
-                <p className="display text-5xl text-gold sm:text-6xl">{formatTime(m.kickoffAt)}</p>
+                <p className="display text-5xl text-gold sm:text-6xl">{kickoffTime(m)}</p>
               )}
               {m.homePens != null && m.awayPens != null && (
                 <p className="mt-1 text-sm text-muted">

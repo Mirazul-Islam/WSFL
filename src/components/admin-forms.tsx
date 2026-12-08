@@ -83,7 +83,7 @@ export function MatchForm({
       <input type="hidden" name="seasonId" value={seasonId} />
       <Field label="Stage">
         <select className="input" name="stage" defaultValue={match?.stage ?? "group"}>
-          <option value="group">Group stage</option><option value="semi">Semi-final</option><option value="final">Final</option>
+          <option value="group">Group stage</option><option value="crossover">Crossover (1 pt for a win)</option><option value="semi">Semi-final</option><option value="final">Final</option>
           <option value="third">3rd place</option><option value="quarter">Quarter-final</option><option value="friendly">Qualifier friendly</option>
         </select>
       </Field>
@@ -93,7 +93,12 @@ export function MatchForm({
           {groups.map((g) => <option key={g.id} value={g.id}>Group {g.name}</option>)}
         </select>
       </Field>
-      <Field label="Kick-off (Halifax time)"><input className="input" type="datetime-local" name="kickoffAt" defaultValue={toLocalInput(match?.kickoffAt)} step={900} /></Field>
+      <Field label="Kick-off (Halifax time)">
+        <input className="input" type="datetime-local" name="kickoffAt" defaultValue={toLocalInput(match?.kickoffAt)} step={900} />
+        <span className="mt-1.5 flex items-center gap-2 text-xs text-muted">
+          <input type="checkbox" name="timeTbc" defaultChecked={match?.timeTbc} className="size-3.5 accent-[#FFC21A]" /> Time to be confirmed (show date only)
+        </span>
+      </Field>
       <Field label="Home team">
         <select className="input" name="homeTeamId" defaultValue={match?.homeTeamId ?? ""}>
           <option value="">TBD</option>

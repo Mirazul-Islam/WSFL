@@ -3,7 +3,8 @@
 import { count, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { groups, seasons, users } from "@/db/schema";
+import { users } from "@/db/schema";
+import { importWinter2026 } from "@/lib/schedule-2026";
 import { audit, checkPassword, endSession, hashPassword, startSession } from "@/lib/auth";
 import { str, type ActionResult } from "@/lib/utils";
 
@@ -38,17 +39,9 @@ export async function setup(_: ActionResult, fd: FormData): Promise<ActionResult
 
   const [u] = await db.insert(users).values({ name, email, passwordHash: await hashPassword(password), role: "admin" }).returning();
 
+  // Load the current season (teams + full schedule) so the site is ready immediately.
   const existing = await db.query.seasons.findFirst();
-  if (!existing) {
-    const [s] = await db
-      .insert(seasons)
-      .values({ name: "13th Annual Tournament", label: "Winter 2026", startsOn: "2026-12-08", paymentDeadline: "2026-12-02", isActive: true })
-      .returning();
-    await db.insert(groups).values([
-      { seasonId: s.id, name: "A", sortOrder: 0 },
-      { seasonId: s.id, name: "B", sortOrder: 1 },
-    ]);
-  }
+  if (!existing) await importWinter2026();
   await audit(u.id, "setup.complete", { email });
   await startSession(u);
   redirect("/admin");

@@ -78,3 +78,9 @@ export function ageOn(dob: string, at = new Date()) {
   if (+p.month < m || (+p.month === m && +p.day < d)) age--;
   return age;
 }
+
+type Kickoff = { kickoffAt: Date | null; timeTbc?: boolean | null };
+/** Kick-off time for display, honouring "time to be confirmed". */
+export const kickoffTime = (m: Kickoff) => (m.timeTbc ? "TBC" : formatTime(m.kickoffAt));
+export const kickoffDateTime = (m: Kickoff) =>
+  !m.kickoffAt ? "Date TBC" : m.timeTbc ? `${formatShortDay(m.kickoffAt)} · Time TBC` : formatDateTime(m.kickoffAt);

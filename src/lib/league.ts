@@ -24,22 +24,26 @@ export const LEAGUE = {
 
 /** Past champions, edition → winner. */
 export const CHAMPIONS: { edition: number; team: string }[] = [
-  { edition: 1, team: "Startz FC" },
-  { edition: 2, team: "Traphouse FC" },
+  { edition: 1, team: "Starz FC" },
+  { edition: 2, team: "Trap House FC" },
   { edition: 3, team: "Starz FC" },
   { edition: 4, team: "Iconic FC" },
   { edition: 5, team: "Ghost FC" },
-  { edition: 6, team: "Traphouse FC" },
+  { edition: 6, team: "Trap House FC" },
   { edition: 7, team: "Atlantic Lions FC" },
   { edition: 8, team: "Atlantic Lions FC" },
-  { edition: 9, team: "Traphouse" },
+  { edition: 9, team: "Trap House FC" },
   { edition: 10, team: "Inter de Halifax" },
   { edition: 11, team: "Iconic FC" },
   { edition: 12, team: "Bora Bora" },
 ];
 
+/** The edition currently being played (shown as "Who's next?"). */
+export const CURRENT_EDITION = 13;
+
 export const STAGE_LABEL: Record<string, string> = {
   group: "Group stage",
+  crossover: "Crossover",
   quarter: "Quarter-final",
   semi: "Semi-final",
   third: "3rd place",
