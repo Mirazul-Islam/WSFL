@@ -25,7 +25,7 @@ export const GALLERY: GalleryPhoto[] = [
   p(7, 1284, 685, { edition: 8, unsure: true }), // arms up with the cup
   p(11, 1284, 1111, { edition: 6, unsure: true }), // collage with the Wise Group sign, Field 2
   p(1, 1284, 795, { edition: 9, unsure: true }), // teal SFL kits, three stars (Trap House's third title)
-  p(4, 993, 1261, { edition: 10, unsure: true }), // red kits in the locker room
+  p(4, 993, 1261, { edition: 12 }), // red kits in the locker room (confirmed)
   p(5, 1284, 729, { edition: 11, unsure: true }), // black jackets, gold-ball trophy
-  p(13, 1284, 718, { edition: 12 }), // pink SFL kits
+  p(13, 1284, 718, { edition: 10, unsure: true }), // pink SFL kits
 ];
