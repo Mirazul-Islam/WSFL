@@ -280,7 +280,7 @@ export async function getRosters(teamIds: number[]) {
   if (!teamIds.length) return [];
   return db.query.players.findMany({
     where: inArray(players.teamId, teamIds),
-    with: { waiver: { columns: { id: true, signedAt: true } } },
+    with: { waiver: { columns: { id: true, signedAt: true, mediaConsent: true } } },
     orderBy: [asc(players.jerseyNumber), asc(players.lastName)],
   });
 }
