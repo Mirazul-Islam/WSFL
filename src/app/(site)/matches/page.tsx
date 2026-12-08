@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/live";
 import { MatchRow } from "@/components/match-card";
 import { PageHeader } from "@/components/page-header";
-import { getActiveSeason, getMatches, getTeams, isLive, type MatchWithTeams } from "@/lib/queries";
+import { getActiveSeason, getMatches, getTeams, isDue, isLive, type MatchWithTeams } from "@/lib/queries";
 import { dayLabel, localDateKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +31,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <AutoRefresh enabled={all.some(isLive)} />
+      <AutoRefresh enabled={all.some((m) => isLive(m) || isDue(m))} seconds={all.some(isLive) ? 15 : 30} />
       <PageHeader eyebrow={season ? `${season.name} · ${season.label}` : undefined} title="Matches">
         Kick-offs at 8, 9, 10, 11 p.m. and midnight · All times Halifax (AST)
       </PageHeader>

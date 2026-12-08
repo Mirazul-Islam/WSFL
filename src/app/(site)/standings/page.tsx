@@ -4,7 +4,7 @@ import { KnockoutBracket } from "@/components/home-sections";
 import { AutoRefresh } from "@/components/live";
 import { RaceTable } from "@/components/race-table";
 import { ShareImageButton } from "@/components/share-image-button";
-import { getActiveSeason, getRace } from "@/lib/queries";
+import { getActiveSeason, getMatches, getRace, isDue } from "@/lib/queries";
 import { formatDay, localToUtc } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Table", description: "Live group tables: the race for the Wise SFL semi-finals." };
@@ -12,12 +12,13 @@ export const metadata: Metadata = { title: "Table", description: "Live group tab
 export default async function StandingsPage() {
   const season = await getActiveSeason();
   const race = season ? await getRace(season.id) : null;
+  const due = season ? (await getMatches(season.id)).some((m) => isDue(m)) : false;
   const pct = race && race.total ? Math.round((race.played / race.total) * 100) : 0;
   const winPts = season?.crossoverWinPoints ?? 1;
 
   return (
     <>
-      <AutoRefresh enabled={!!race?.live} seconds={15} />
+      <AutoRefresh enabled={!!race?.live || due} seconds={race?.live ? 15 : 30} />
 
       {/* ───────── Hero ───────── */}
       <section className="relative isolate overflow-hidden border-b border-line">

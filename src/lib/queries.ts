@@ -34,6 +34,10 @@ export const getMatches = cache(async (seasonId: number): Promise<MatchWithTeams
 
 export const isLive = (m: Pick<Match, "status">) => m.status === "live" || m.status === "halftime";
 
+/** A game is about to start (30 min before kick-off, or running late): keep pages polling so kick-off shows up without a reload. */
+export const isDue = (m: Pick<Match, "status" | "kickoffAt">, now = Date.now()) =>
+  m.status === "scheduled" && !!m.kickoffAt && now >= m.kickoffAt.getTime() - 30 * 60e3 && now <= m.kickoffAt.getTime() + 3 * 3600e3;
+
 // ------------------------------------------------------------------ standings
 
 export type Form = "W" | "D" | "L";

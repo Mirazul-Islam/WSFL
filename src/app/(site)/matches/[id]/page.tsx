@@ -11,7 +11,7 @@ import { matchMinute } from "@/lib/match-clock";
 import { ShareImageButton } from "@/components/share-image-button";
 import { TeamBadge } from "@/components/team-badge";
 import { STAGE_LABEL, siteUrl } from "@/lib/league";
-import { getMatchDetail, getRosters, getStandings, type Form } from "@/lib/queries";
+import { getMatchDetail, getRosters, getStandings, isDue, type Form } from "@/lib/queries";
 import { formatDay, kickoffTime } from "@/lib/time";
 import { cn, contrastText } from "@/lib/utils";
 
@@ -89,7 +89,7 @@ export default async function MatchPage({ params }: Params) {
 
   return (
     <>
-      <AutoRefresh enabled={live} seconds={10} />
+      <AutoRefresh enabled={live || isDue(m)} seconds={live ? 10 : 20} />
       <GoalFlash
         matchId={m.id}
         live={live}

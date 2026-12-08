@@ -12,7 +12,7 @@ import { StandingsTable } from "@/components/standings-table";
 import { TeamBadge } from "@/components/team-badge";
 import { GALLERY } from "@/lib/gallery";
 import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
-import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams, isLive, type MatchWithTeams } from "@/lib/queries";
+import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams, isDue, isLive, type MatchWithTeams } from "@/lib/queries";
 import { formatDay, kickoffTime, localToUtc, matchdayKey } from "@/lib/time";
 
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
@@ -89,7 +89,7 @@ export default async function Home() {
     <>
       <IntroBoot />
       <Intro edition={`${edition} · ${season.label}`} />
-      <AutoRefresh enabled={live.length > 0} seconds={15} />
+      <AutoRefresh enabled={live.length > 0 || matchList.some((m) => isDue(m))} seconds={live.length ? 15 : 30} />
 
       {/* ───────── Hero ───────── */}
       <section className="relative isolate overflow-hidden border-b border-line">
