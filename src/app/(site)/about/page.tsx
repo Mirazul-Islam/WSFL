@@ -32,8 +32,8 @@ export default function AboutPage() {
               and the champions lift the trophy and take home $1,000.
             </p>
             <p>
-              Registration fees cover facility bookings, referees, bibs, balls, prizes, drinks — and the famous bananas. Most matches are
-              streamed live on Instagram and Facebook.
+              Registration fees cover facility bookings, referees, bibs, balls, prizes, drinks — and the famous bananas. Every score,
+              goal and card is updated live on this website while the match is on.
             </p>
             {most && (
               <p className="text-fg">

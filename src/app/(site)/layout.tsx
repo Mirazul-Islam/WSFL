@@ -42,7 +42,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               </div>
             </div>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted">
-              A non-profit, community tournament run by {LEAGUE.organizer}. Most matches are streamed live on our Instagram and Facebook.
+              A non-profit, community tournament run by {LEAGUE.organizer}. Scores, goals and cards update live on this site during every match.
             </p>
           </div>
           <div>

@@ -127,7 +127,6 @@ export function MatchForm({
           <option value="finished">Finished</option><option value="postponed">Postponed</option><option value="cancelled">Cancelled</option>
         </select>
       </Field>
-      <Field label="Live stream URL (optional)"><input className="input" name="streamUrl" defaultValue={match?.streamUrl ?? ""} /></Field>
       {match && (
         <div className="grid grid-cols-4 gap-2 sm:col-span-2 lg:col-span-3">
           <Field label="Home score"><input className="input" type="number" min={0} name="homeScore" defaultValue={match.homeScore} /></Field>

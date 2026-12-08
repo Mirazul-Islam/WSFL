@@ -256,7 +256,6 @@ export async function saveMatch(_: ActionResult, fd: FormData): Promise<ActionRe
     field: optStr(fd, "field"),
     refereeId: optInt(fd, "refereeId"),
     halfLength: optInt(fd, "halfLength") ?? (stage === "final" ? 30 : 25),
-    streamUrl: optStr(fd, "streamUrl"),
     notes: optStr(fd, "notes"),
     status: (str(fd, "status") || "scheduled") as MatchStatus,
     updatedAt: new Date(),

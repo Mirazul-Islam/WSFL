@@ -27,7 +27,7 @@ export const HANDBOOK: RuleSection[] = [
       { title: "Disciplinary charges", text: "No deposit is required. Players who violate tournament rules are subject to a minimum $50 fine, depending on the offence, as a condition of continued participation." },
       { title: "Team fighting", text: "If an entire team is involved in a fight, the team may be fined or dismissed, depending on the circumstances." },
       { title: "Refund policy", text: "No refunds will be issued following payment and registration, including in cases of player injury, travel, dismissal for fighting or disruptive conduct, or a player ban." },
-      { title: "Broadcasting", text: "Most matches are expected to be broadcast live on Wise SFL's Instagram and Facebook pages; live coverage is not guaranteed." },
+      { title: "Live scores", text: "Scores, goals and cards are updated live on the Wise SFL website during every match. Photos and news are shared on Wise SFL's Instagram and Facebook pages." },
     ],
   },
   {

@@ -5,12 +5,12 @@ import type { Team } from "@/db/schema";
 import { GoalFlash, ScoreBug } from "@/components/broadcast";
 import { CopyButton, ShareWhatsApp } from "@/components/copy-button";
 import { Countdown } from "@/components/countdown";
-import { BallIcon, CardIcon, InstagramIcon } from "@/components/icons";
+import { BallIcon, CardIcon } from "@/components/icons";
 import { AutoRefresh, LiveClock } from "@/components/live";
 import { matchMinute } from "@/lib/match-clock";
 import { ShareImageButton } from "@/components/share-image-button";
 import { TeamBadge } from "@/components/team-badge";
-import { LEAGUE, STAGE_LABEL, siteUrl } from "@/lib/league";
+import { STAGE_LABEL, siteUrl } from "@/lib/league";
 import { getMatchDetail, getRosters, getStandings, type Form } from "@/lib/queries";
 import { formatDay, kickoffTime } from "@/lib/time";
 import { cn, contrastText } from "@/lib/utils";
@@ -159,11 +159,6 @@ export default async function MatchPage({ params }: Params) {
           {played && <MatchTrack m={m} minute={m.status === "finished" ? m.halfLength * 2 : (now?.minute ?? 0)} live={live} />}
 
           <div className="mt-8 flex flex-wrap justify-center gap-2">
-            {(live || m.streamUrl) && (
-              <a href={m.streamUrl || LEAGUE.instagramUrl} target="_blank" rel="noreferrer" className="btn-gold btn-sm">
-                <InstagramIcon size={15} /> Watch live
-              </a>
-            )}
             {played && (
               <ShareImageButton
                 src={`/api/share/result/${m.id}?format=story`}

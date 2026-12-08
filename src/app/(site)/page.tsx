@@ -133,7 +133,7 @@ export default async function Home() {
               Live table
             </Link>
             <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" className="btn-ghost col-span-2 py-3 text-base sm:col-span-1 sm:px-5">
-              <InstagramIcon size={18} /> Watch live on Instagram
+              <InstagramIcon size={18} /> Follow @{LEAGUE.instagram}
             </a>
           </div>
 
