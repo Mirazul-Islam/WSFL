@@ -3,7 +3,7 @@
  *
  * `edition` links a photo to a past champion in CHAMPIONS (league.ts). Photos were matched to editions using the
  * "Champions History" poster; ones marked `unsure` are a best guess. Photos with no edition appear under
- * "More moments" until someone confirms which edition they belong to.
+ * "More moments".
  */
 export type GalleryPhoto = { src: string; width: number; height: number; edition?: number; unsure?: boolean };
 
@@ -23,10 +23,9 @@ export const GALLERY: GalleryPhoto[] = [
   p(6, 1284, 934, { edition: 5 }), // white kits with green crests, Field 3
   p(12, 1284, 1376, { edition: 7 }), // "7th SFL Champions"
   p(7, 1284, 685, { edition: 8, unsure: true }), // arms up with the cup
+  p(11, 1284, 1111, { edition: 6, unsure: true }), // collage with the Wise Group sign, Field 2
+  p(1, 1284, 795, { edition: 9, unsure: true }), // teal SFL kits, three stars (Trap House's third title)
+  p(4, 993, 1261, { edition: 10, unsure: true }), // red kits in the locker room
+  p(5, 1284, 729, { edition: 11, unsure: true }), // black jackets, gold-ball trophy
   p(13, 1284, 718, { edition: 12 }), // pink SFL kits
-  // Not yet matched to an edition
-  p(1, 1284, 795),
-  p(4, 993, 1261),
-  p(5, 1284, 729),
-  p(11, 1284, 1111),
 ];
