@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { Countdown } from "@/components/countdown";
-import { MatchdayBoard, ProjectedBracket, Ticker } from "@/components/home-sections";
+import { KnockoutBracket, MatchdayBoard, Ticker } from "@/components/home-sections";
 import { ArrowIcon, InstagramIcon, TrophyIcon } from "@/components/icons";
 import { Intro } from "@/components/intro";
 import { IntroBoot } from "@/components/intro-boot";
@@ -13,7 +13,7 @@ import { TeamBadge } from "@/components/team-badge";
 import { GALLERY } from "@/lib/gallery";
 import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
 import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams, isLive, type MatchWithTeams } from "@/lib/queries";
-import { dayLabel, formatDay, kickoffTime, localDateKey, localToUtc } from "@/lib/time";
+import { formatDay, kickoffTime, localDateKey, localToUtc } from "@/lib/time";
 
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
 
@@ -55,18 +55,23 @@ export default async function Home() {
   const focus = live[0] ?? next ?? results[0];
   const focusKey = focus?.kickoffAt ? nightKey(focus.kickoffAt) : null;
   const night = focusKey ? matchList.filter((m) => m.kickoffAt && nightKey(m.kickoffAt) === focusKey) : [];
-  const nightLabel = focusKey ? dayLabel(focusKey) : null;
-  const nightIsToday = nightLabel === "Today";
+  // Compare matchdays (not calendar dates), so a match at 12:30 AM still reads as "Tonight".
+  const nightIsToday = focusKey === nightKey(new Date(now));
+  const nightLabel = !focusKey
+    ? null
+    : nightIsToday
+      ? "Tonight"
+      : focusKey === nightKey(new Date(now + 864e5))
+        ? "Tomorrow"
+        : focusKey === nightKey(new Date(now - 864e5))
+          ? "Last night"
+          : formatDay(localToUtc(focusKey, "12:00"));
   const firstUp = night.find((m) => m.status === "scheduled" && m.kickoffAt && m.kickoffAt.getTime() > now);
   const later = upcoming.filter((m) => !night.includes(m)).slice(0, 4);
 
   const startsAt = season.startsOn ? localToUtc(season.startsOn, "20:00") : null;
   const countdownTo = next?.kickoffAt && !next.timeTbc ? next.kickoffAt : startsAt && startsAt.getTime() > now ? startsAt : null;
 
-  const groupTables = tables
-    .filter((t) => t.group.id)
-    .map((t) => ({ name: t.group.name, rows: t.rows }))
-    .sort((a, b) => a.name.localeCompare(b.name));
   const semis = matchList.filter((m) => m.stage === "semi");
   const final = matchList.find((m) => m.stage === "final");
 
@@ -184,7 +189,7 @@ export default async function Home() {
           <section className="reveal">
             <SectionHead
               eyebrow={live.length ? "Live at the BMO Centre" : "Matchday"}
-              title={nightIsToday ? "Tonight at the BMO Centre" : `${nightLabel} at the BMO Centre`}
+              title={nightLabel === "Last night" ? "Last night at the BMO Centre" : `${nightLabel} at the BMO Centre`}
               href="/matches"
               cta="Full schedule"
             />
@@ -208,7 +213,7 @@ export default async function Home() {
               ))}
               {tables.length === 0 && <p className="text-sm text-muted">Groups will be drawn soon.</p>}
             </div>
-            <ProjectedBracket groups={groupTables} semis={semis} final={final} />
+            <KnockoutBracket semis={semis} final={final} />
           </div>
         </section>
 
