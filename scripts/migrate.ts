@@ -1,17 +1,17 @@
-/** Applies SQL migrations in ./drizzle to the configured database (Neon in prod, PGlite locally). */
+/**
+ * Applies SQL migrations in ./netlify/database/migrations for LOCAL development (PGlite), or to an external
+ * Postgres given by DATABASE_URL.
+ * On Netlify, Netlify Database applies these migrations automatically on every deploy — don't run this there.
+ */
 import path from "node:path";
 
-const url = process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
-const migrationsFolder = path.resolve(__dirname, "..", "drizzle");
+const url = process.env.DATABASE_URL;
+const migrationsFolder = path.resolve(__dirname, "..", "netlify", "database", "migrations");
 
 async function main() {
-  if (!url && (process.env.NETLIFY || process.env.CI)) {
-    // Fail the deploy loudly instead of shipping a site with no database.
-    throw new Error(
-      "No database configured for this build.\n" +
-        "→ Netlify: open your site → Extensions → Netlify DB (or run `npx netlify db init`), or set DATABASE_URL\n" +
-        "  in Site configuration → Environment variables. Then trigger a new deploy.",
-    );
+  if (!url && process.env.NETLIFY) {
+    console.log("Skipping: Netlify Database applies netlify/database/migrations automatically on deploy.");
+    return;
   }
   if (url) {
     const { neon } = await import("@neondatabase/serverless");

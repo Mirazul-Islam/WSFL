@@ -1,4 +1,5 @@
-import { neon } from "@neondatabase/serverless";
+import { sql } from "drizzle-orm";
+import { db } from "@/db";
 
 export const dynamic = "force-dynamic";
 
@@ -7,8 +8,13 @@ export const dynamic = "force-dynamic";
  * Reports which settings are present (never their values) and whether the database is reachable and migrated.
  */
 export async function GET() {
-  const dbVar = process.env.NETLIFY_DATABASE_URL ? "NETLIFY_DATABASE_URL" : process.env.DATABASE_URL ? "DATABASE_URL" : null;
-  const url = process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
+  const dbVar = process.env.NETLIFY_DB_URL
+    ? "NETLIFY_DB_URL"
+    : process.env.DATABASE_URL
+      ? "DATABASE_URL"
+      : process.env.NETLIFY_DATABASE_URL
+        ? "NETLIFY_DATABASE_URL"
+        : null;
   const secret = process.env.AUTH_SECRET;
   const checks = {
     databaseConfigured: !!dbVar,
@@ -21,20 +27,20 @@ export async function GET() {
   };
   const problems: string[] = [];
 
-  if (!url) {
-    problems.push("No database: enable Netlify DB (Extensions → Netlify DB) or set DATABASE_URL, then redeploy.");
+  if (!dbVar) {
+    problems.push("No database: enable Netlify Database for this site or set DATABASE_URL, then redeploy.");
   } else {
     try {
-      const sql = neon(url);
-      await sql`select 1`;
+      const rows = async <T,>(q: ReturnType<typeof sql>) => ((await db.execute(q)) as unknown as { rows: T[] }).rows;
+      await db.execute(sql`select 1`);
       checks.databaseReachable = true;
-      const t = (await sql`select to_regclass('public.users') as t`) as { t: string | null }[];
+      const t = await rows<{ t: string | null }>(sql`select to_regclass('public.users')::text as t`);
       checks.tablesCreated = !!t[0]?.t;
       if (checks.tablesCreated) {
-        const r = (await sql`select count(*)::int as n from users where role = 'admin'`) as { n: number }[];
+        const r = await rows<{ n: number }>(sql`select count(*)::int as n from users where role = 'admin'`);
         checks.adminCreated = (r[0]?.n ?? 0) > 0;
       } else {
-        problems.push("Database has no tables: migrations didn't run. Redeploy (the build runs `npm run db:migrate`).");
+        problems.push("Database has no tables: migrations haven't been applied. Redeploy (Netlify Database applies netlify/database/migrations on deploy).");
       }
     } catch (e) {
       problems.push(`Database connection failed: ${(e as Error).message.slice(0, 200)}`);
