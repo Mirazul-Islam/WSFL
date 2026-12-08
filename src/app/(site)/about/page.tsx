@@ -80,6 +80,7 @@ export default function AboutPage() {
               <a className="btn-ghost justify-start" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} /> @{LEAGUE.facebook}</a>
               <a className="btn-ghost justify-start" href={LEAGUE.whatsappLink} target="_blank" rel="noreferrer"><WhatsappIcon size={16} /> {LEAGUE.whatsapp}</a>
               <a className="btn-ghost justify-start" href={`mailto:${LEAGUE.email}`}><MailIcon size={16} /> {LEAGUE.email}</a>
+              <Link className="btn-gold" href="/contact">Send us a message</Link>
             </div>
           </div>
         </section>

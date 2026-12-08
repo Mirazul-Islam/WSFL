@@ -32,7 +32,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <Submit className="w-full py-3" pendingText="Signing in…">Sign in</Submit>
       </ActionForm>
       <p className="mt-6 text-center text-xs text-subtle">
-        Forgot your password? Ask a league admin to reset it. · <Link href="/" className="text-muted hover:text-fg">Back to site</Link>
+        <Link href="/forgot" className="text-muted hover:text-fg">Forgot your password?</Link> · <Link href="/" className="text-muted hover:text-fg">Back to site</Link>
       </p>
     </div>
   );

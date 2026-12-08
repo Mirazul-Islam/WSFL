@@ -29,6 +29,13 @@
       "when": 1796771703125,
       "tag": "20261208231503_captain_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796772291311,
+      "tag": "20261208232451_email",
+      "breakpoints": true
     }
   ]
 }

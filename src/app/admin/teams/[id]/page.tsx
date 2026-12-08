@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { teams } from "@/db/schema";
 import { bulkAddPlayers, deletePlayer, deleteTeam, rotateCaptainLink } from "@/app/admin/actions";
+import { emailCaptainLink } from "@/app/admin/email-actions";
+import { mailReady, validEmail } from "@/lib/mail";
 import { PlayerForm, TeamForm } from "@/components/admin-forms";
 import { Avatar } from "@/components/avatar";
 import { CopyButton } from "@/components/copy-button";
@@ -42,6 +44,11 @@ export default async function AdminTeam({ params }: { params: Promise<{ id: stri
         actions={
           <div className="flex flex-wrap gap-2">
             <CopyButton text={captainLink} />
+            {mailReady() && validEmail(team.contactEmail) && (
+              <ActionButton action={emailCaptainLink.bind(null, team.id)} confirm={`Email the captain link to ${team.contactEmail}?`} className="btn-sm">
+                ✉ Email captain
+              </ActionButton>
+            )}
             <a className="btn-ghost btn-sm" target="_blank" rel="noreferrer" href={`https://wa.me/${captainWa}?text=${encodeURIComponent(captainText)}`}>
               WhatsApp{team.captainName ? ` ${team.captainName.split(" ")[0]}` : " captain"}
             </a>

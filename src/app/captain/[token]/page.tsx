@@ -5,6 +5,7 @@ import { matches, players, teams } from "@/db/schema";
 import { CaptainRoster, type RosterPlayer } from "@/components/captain-roster";
 import { TeamBadge } from "@/components/team-badge";
 import { LEAGUE, siteUrl } from "@/lib/league";
+import { mailReady } from "@/lib/mail";
 import { formatFull } from "@/lib/time";
 
 export default async function CaptainPage({
@@ -36,6 +37,8 @@ export default async function CaptainPage({
     number: p.jerseyNumber,
     position: p.position,
     phone: p.phone,
+    email: p.email,
+    emailedAt: p.inviteSentAt ? formatFull(p.inviteSentAt) : null,
     captain: p.isCaptain,
     signedAt: p.waiver ? formatFull(p.waiver.signedAt) : null,
     link: `${siteUrl()}/waiver/${p.waiverToken}`,
@@ -143,6 +146,7 @@ export default async function CaptainPage({
         max={max}
         hasCaptain={roster.some((p) => p.captain)}
         captainName={team.captainName}
+        mailReady={mailReady()}
       />
 
       <p className="rounded-2xl border border-line bg-surface/60 px-5 py-4 text-xs leading-relaxed text-subtle">

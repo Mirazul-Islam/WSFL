@@ -62,6 +62,11 @@ Open http://localhost:3000. With the demo data, sign in at `/login` as `admin@wi
 3. Set these environment variables:
    - `AUTH_SECRET`: a long random string (`openssl rand -base64 32`)
    - `NEXT_PUBLIC_SITE_URL`: your public URL, such as `https://wisesfl.ca`. Waiver links use it.
+   - `GMAIL_USER` and `GMAIL_APP_PASSWORD` (optional, for email): the league Gmail address and a Google
+     [app password](https://myaccount.google.com/apppasswords) (needs 2-Step Verification turned on).
+     They power the contact form, captains emailing waiver links, signing confirmations, admin announcements and
+     staff password resets. `LEAGUE_INBOX` optionally sends contact-form messages somewhere other than `GMAIL_USER`.
+     **Admin → Email** shows whether it's connected and can send a test.
 4. Deploy. Netlify applies the SQL migrations in `netlify/database/migrations/` automatically on every deploy, before it goes live. Deploy previews get their own copy of the database.
 5. Visit `/setup` once to create the first admin account. This also loads the official **13th Annual Tournament (Winter 2026)** schedule: 10 teams in Groups A and B, and all 28 matches (5 crossovers, 20 group matches, 2 semi-finals and the final). The schedule lives in `src/lib/schedule-2026.ts`. You can also load it from **Admin → Season → Import schedule**, which is safe to run again.
 

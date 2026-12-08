@@ -1,6 +1,6 @@
 import { count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { players, waivers } from "@/db/schema";
+import { contactMessages, players, waivers } from "@/db/schema";
 import { StaffShell } from "@/components/staff-shell";
 import { requireAdmin } from "@/lib/auth";
 
@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .from(players)
     .leftJoin(waivers, eq(waivers.playerId, players.id))
     .where(isNull(waivers.id));
+  const [{ n: unread }] = await db.select({ n: count() }).from(contactMessages).where(eq(contactMessages.handled, false));
   return (
     <StaffShell
       user={user}
@@ -24,6 +25,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/referee", label: "Live scoring" },
         { href: "/admin/teams", label: "Teams & players" },
         { href: "/admin/waivers", label: "Waivers", badge: unsigned },
+        { href: "/admin/messages", label: "Messages", badge: unread },
+        { href: "/admin/email", label: "Email" },
         { href: "/admin/share", label: "Instagram" },
         { href: "/admin/discipline", label: "Discipline" },
         { href: "/admin/users", label: "Staff accounts" },

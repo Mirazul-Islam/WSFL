@@ -62,6 +62,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} />@{LEAGUE.facebook}</a></li>
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.whatsappLink} target="_blank" rel="noreferrer"><WhatsappIcon size={16} />{LEAGUE.whatsapp}</a></li>
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={`mailto:${LEAGUE.email}`}><MailIcon size={16} />{LEAGUE.email}</a></li>
+              <li><Link className="font-semibold text-gold hover:text-gold-2" href="/contact">Send us a message →</Link></li>
             </ul>
           </div>
         </div>

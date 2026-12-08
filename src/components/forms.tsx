@@ -42,10 +42,10 @@ export function ActionForm({
   );
 }
 
-export function Submit({ children, className, variant = "gold", pendingText }: { children: React.ReactNode; className?: string; variant?: "gold" | "ghost" | "danger"; pendingText?: string }) {
+export function Submit({ children, className, variant = "gold", pendingText, disabled }: { children: React.ReactNode; className?: string; variant?: "gold" | "ghost" | "danger"; pendingText?: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={cn(variant === "gold" ? "btn-gold" : variant === "ghost" ? "btn-ghost" : "btn-danger", className)}>
+    <button type="submit" disabled={pending || disabled} className={cn(variant === "gold" ? "btn-gold" : variant === "ghost" ? "btn-ghost" : "btn-danger", className)}>
       {pending ? (pendingText ?? "Saving…") : children}
     </button>
   );
@@ -75,19 +75,20 @@ export function ActionButton({
   confirm?: string;
   variant?: "gold" | "ghost" | "danger";
 }) {
+  const [state, formAction] = useActionState(async () => (await action()) ?? null, null);
   return (
     <form
-      action={async () => {
-        await action();
-      }}
+      action={formAction}
       onSubmit={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();
       }}
-      className="inline"
+      className="inline-flex flex-col items-start"
     >
       <Submit variant={variant} className={className} pendingText="…">
         {children}
       </Submit>
+      {state?.error && <span className="mt-1 max-w-64 text-xs text-red-300">{state.error}</span>}
+      {state?.ok && <span className="mt-1 max-w-64 text-xs text-green-400">{state.ok}</span>}
     </form>
   );
 }

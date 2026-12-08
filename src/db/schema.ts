@@ -85,6 +85,8 @@ export const players = pgTable(
     status: text("status").$type<PlayerStatus>().notNull().default("active"),
     statusNote: text("status_note"),
     waiverToken: text("waiver_token").notNull().unique(),
+    /** Last time the waiver link was emailed to the player (stops repeat sends). */
+    inviteSentAt: timestamp("invite_sent_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("players_team_idx").on(t.teamId)],
@@ -185,6 +187,20 @@ export const deductions = pgTable("deductions", {
   createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });
+
+/** Messages from the public contact form. Kept even if the email notification fails. */
+export const contactMessages = pgTable("contact_messages", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  topic: text("topic").notNull(),
+  message: text("message").notNull(),
+  ipAddress: text("ip_address"),
+  handled: boolean("handled").notNull().default(false),
+  createdAt: createdAt(),
+});
+export type ContactMessage = typeof contactMessages.$inferSelect;
 
 export const auditLog = pgTable("audit_log", {
   id: serial("id").primaryKey(),

@@ -6,6 +6,10 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { importWinter2026 } from "@/lib/schedule-2026";
 import { audit, checkPassword, endSession, hashPassword, startSession } from "@/lib/auth";
+import { siteUrl } from "@/lib/league";
+import { mailReady, sendMail } from "@/lib/mail";
+import { passwordResetMail } from "@/lib/mail-templates";
+import { checkResetToken, makeResetToken } from "@/lib/reset-token";
 import { str, type ActionResult } from "@/lib/utils";
 
 export async function login(_: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -45,4 +49,28 @@ export async function setup(_: ActionResult, fd: FormData): Promise<ActionResult
   await audit(u.id, "setup.complete", { email });
   await startSession(u);
   redirect("/admin");
+}
+
+export async function requestPasswordReset(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  if (!mailReady()) return { error: "Password emails aren't set up yet. Ask a league admin to reset it for you." };
+  const email = str(fd, "email").toLowerCase();
+  const u = email ? await db.query.users.findFirst({ where: eq(sql`lower(${users.email})`, email) }) : null;
+  if (u?.active) {
+    await sendMail(passwordResetMail(u.email, u.name, `${siteUrl()}/reset?t=${makeResetToken(u)}`));
+    await audit(u.id, "user.password_reset_requested", { email });
+  }
+  // Same answer either way, so nobody can test which emails have accounts.
+  return { ok: "If that email belongs to a staff account, a reset link is on its way. Check your inbox and spam folder." };
+}
+
+export async function resetPassword(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const u = await checkResetToken(str(fd, "t"));
+  if (!u) return { error: "This link has expired or was already used. Ask for a new one." };
+  const password = str(fd, "password");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password !== str(fd, "confirm")) return { error: "The two passwords don't match." };
+  await db.update(users).set({ passwordHash: await hashPassword(password), lastLoginAt: new Date() }).where(eq(users.id, u.id));
+  await audit(u.id, "user.password_reset", {});
+  await startSession(u);
+  redirect(u.role === "admin" ? "/admin" : u.role === "referee" ? "/referee" : "/");
 }

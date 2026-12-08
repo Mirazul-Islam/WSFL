@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { saveUser } from "@/app/admin/actions";
 import { ActionForm, Field, Submit } from "@/components/forms";
+import { mailReady } from "@/lib/mail";
 import { AdminHeader, Panel } from "@/components/staff-shell";
 import { getActiveSeason, getTeams } from "@/lib/queries";
 import { formatFull } from "@/lib/time";
@@ -52,6 +53,7 @@ export default async function Users() {
 }
 
 function UserForm({ user, teams }: { user?: typeof users.$inferSelect; teams: { id: number; name: string }[] }) {
+  const invite = !user && mailReady();
   return (
     <ActionForm action={saveUser} resetOnSuccess={!user} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {user && <input type="hidden" name="id" value={user.id} />}
@@ -71,8 +73,11 @@ function UserForm({ user, teams }: { user?: typeof users.$inferSelect; teams: { 
           {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
       </Field>
-      <Field label={user ? "Reset password (optional)" : "Password"} hint="At least 8 characters.">
-        <input className="input" type="password" name="password" autoComplete="new-password" minLength={8} required={!user} />
+      <Field
+        label={user ? "Reset password (optional)" : invite ? "Password (optional)" : "Password"}
+        hint={invite ? "Leave blank and we'll email them a link to choose their own." : "At least 8 characters."}
+      >
+        <input className="input" type="password" name="password" autoComplete="new-password" minLength={8} required={!user && !invite} />
       </Field>
       {user && (
         <label className="flex items-center gap-2 text-sm">

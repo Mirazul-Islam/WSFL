@@ -2,11 +2,14 @@
 
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { players, waivers } from "@/db/schema";
+import { players, teams, waivers } from "@/db/schema";
 import { audit } from "@/lib/auth";
+import { sendMail, validEmail } from "@/lib/mail";
+import { allSignedMail, waiverSignedMail } from "@/lib/mail-templates";
 import { ageOn } from "@/lib/time";
 import { bool, optStr, str, type ActionResult } from "@/lib/utils";
 import { WAIVER_SECTIONS, WAIVER_VERSION } from "@/lib/waiver";
@@ -83,6 +86,15 @@ export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionR
     })
     .where(eq(players.id, player.id));
   await audit(null, "waiver.signed", { playerId: player.id, name: fullName });
+
+  // Emails go out after the response so signing stays instant.
+  const email = optStr(fd, "email") ?? player.email;
+  after(async () => {
+    const team = await db.query.teams.findFirst({ where: eq(teams.id, player.teamId), with: { players: { with: { waiver: { columns: { id: true } } } } } });
+    if (!team) return;
+    if (validEmail(email)) await sendMail(waiverSignedMail({ fullName, email, version: WAIVER_VERSION, isMinor, mediaConsent: photo === "yes" }, team, new Date()));
+    if (validEmail(team.contactEmail) && team.players.length >= 2 && team.players.every((p) => p.waiver)) await sendMail(allSignedMail(team, team.players.length));
+  });
   revalidatePath("/", "layout");
   redirect(`/waiver/${token}?signed=1`);
 }

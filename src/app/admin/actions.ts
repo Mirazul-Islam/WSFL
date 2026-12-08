@@ -9,8 +9,10 @@ import {
   type MatchStage, type MatchStatus, type PlayerStatus, type Role,
 } from "@/db/schema";
 import { audit, hashPassword, requireAdmin } from "@/lib/auth";
-import { LEAGUE } from "@/lib/league";
+import { LEAGUE, siteUrl } from "@/lib/league";
 import { getStandings, recalcScore } from "@/lib/queries";
+import { mailReady, sendMail } from "@/lib/mail";
+import { makeResetToken } from "@/lib/reset-token";
 import { importWinter2026 } from "@/lib/schedule-2026";
 import { ageOn, localToUtc, parseLocalInput } from "@/lib/time";
 import { bool, initials, optInt, optStr, str, token, type ActionResult } from "@/lib/utils";
@@ -482,7 +484,8 @@ export async function saveUser(_: ActionResult, fd: FormData): Promise<ActionRes
   if (!name || !email.includes("@")) return { error: "Name and a valid email are required." };
   if (!["admin", "referee", "team"].includes(role)) return { error: "Invalid role." };
   if (role === "team" && !optInt(fd, "teamId")) return { error: "Pick the team this manager belongs to." };
-  if (!id && password.length < 8) return { error: "Set a password of at least 8 characters." };
+  const invite = !id && !password && mailReady();
+  if (!id && !invite && password.length < 8) return { error: "Set a password of at least 8 characters." };
   if (id && password && password.length < 8) return { error: "New password must be at least 8 characters." };
 
   const clash = await db.query.users.findFirst({ where: eq(users.email, email) });
@@ -497,9 +500,23 @@ export async function saveUser(_: ActionResult, fd: FormData): Promise<ActionRes
     refresh();
     return { ok: "User saved." };
   }
-  await db.insert(users).values({ ...values, passwordHash: await hashPassword(password) });
-  await audit(me.id, "user.create", { email, role });
+  const [created] = await db.insert(users).values({ ...values, passwordHash: await hashPassword(invite ? token(24) : password) }).returning();
+  await audit(me.id, "user.create", { email, role, invited: invite });
   refresh();
+  if (invite) {
+    const r = await sendMail({
+      to: email,
+      subject: `You're on the Wise SFL ${role === "admin" ? "admin" : role} team`,
+      heading: `Welcome, ${name.split(" ")[0]}!`,
+      lines: [
+        `${me.name} has created a Wise SFL ${role} account for you (${email}).`,
+        role === "referee" ? "You'll use it on matchdays to run the clock and record goals and cards from your phone." : "You'll use it to run the league.",
+        "Choose your password with the button below. The link works for 48 hours.",
+      ],
+      cta: { label: "Set my password", url: `${siteUrl()}/reset?t=${makeResetToken(created, 48)}` },
+    });
+    return "ok" in r ? { ok: `Invite emailed to ${email}.` } : { error: `Account created, but the email failed: ${r.error} Set a password for them instead.` };
+  }
   return { ok: `${name} can now sign in as ${role}.` };
 }
 
