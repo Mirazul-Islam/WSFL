@@ -7,7 +7,7 @@ import { matchEvents, matches, players, type EventType, type Match, type User } 
 import { audit, requireReferee } from "@/lib/auth";
 import { recalcScore } from "@/lib/queries";
 
-type R = { error?: string; ok?: string };
+type R = { error?: string; ok?: string; /** Event ids created by the action, for one-tap undo. */ undo?: number[] };
 
 function canOfficiate(u: User, m: Match) {
   return u.role === "admin" || m.refereeId === u.id;
@@ -34,7 +34,7 @@ export async function claimMatch(matchId: number): Promise<R> {
   return { ok: "You're now the referee for this match." };
 }
 
-export type Control = "start1" | "halftime" | "start2" | "fulltime" | "reopen" | "reset";
+export type Control = "start1" | "pause" | "resume" | "halftime" | "start2" | "fulltime" | "reopen" | "reset";
 
 export async function matchControl(matchId: number, action: Control): Promise<R> {
   const { me, m, error } = await load(matchId);
@@ -44,24 +44,38 @@ export async function matchControl(matchId: number, action: Control): Promise<R>
   switch (action) {
     case "start1":
       if (!m.homeTeamId || !m.awayTeamId) return { error: "Both teams must be set before kick-off." };
-      Object.assign(patch, { status: "live", firstHalfStartedAt: now, secondHalfStartedAt: null, endedAt: null });
+      Object.assign(patch, { status: "live", firstHalfStartedAt: now, secondHalfStartedAt: null, endedAt: null, pausedAt: null });
       break;
+    case "pause":
+      if (m.status !== "live") return { error: "The clock only stops while a half is being played." };
+      if (m.pausedAt) return {};
+      Object.assign(patch, { pausedAt: now });
+      break;
+    case "resume": {
+      if (!m.pausedAt) return {};
+      // Move the current half's start forward by the stoppage so the clock carries on where it stopped.
+      const stopped = now.getTime() - m.pausedAt.getTime();
+      if (m.secondHalfStartedAt) patch.secondHalfStartedAt = new Date(m.secondHalfStartedAt.getTime() + stopped);
+      else if (m.firstHalfStartedAt) patch.firstHalfStartedAt = new Date(m.firstHalfStartedAt.getTime() + stopped);
+      patch.pausedAt = null;
+      break;
+    }
     case "halftime":
-      Object.assign(patch, { status: "halftime" });
+      Object.assign(patch, { status: "halftime", pausedAt: null });
       break;
     case "start2":
-      Object.assign(patch, { status: "live", secondHalfStartedAt: now });
+      Object.assign(patch, { status: "live", secondHalfStartedAt: now, pausedAt: null });
       break;
     case "fulltime":
-      Object.assign(patch, { status: "finished", endedAt: now });
+      Object.assign(patch, { status: "finished", endedAt: now, pausedAt: null });
       break;
     case "reopen":
-      Object.assign(patch, { status: "live", endedAt: null });
+      Object.assign(patch, { status: "live", endedAt: null, pausedAt: now });
       break;
     case "reset":
       if (me.role !== "admin") return { error: "Only admins can reset a match." };
       await db.delete(matchEvents).where(eq(matchEvents.matchId, matchId));
-      Object.assign(patch, { status: "scheduled", firstHalfStartedAt: null, secondHalfStartedAt: null, endedAt: null, homeScore: 0, awayScore: 0, homePens: null, awayPens: null, forfeitBy: null });
+      Object.assign(patch, { status: "scheduled", firstHalfStartedAt: null, secondHalfStartedAt: null, endedAt: null, pausedAt: null, homeScore: 0, awayScore: 0, homePens: null, awayPens: null, forfeitBy: null });
       break;
   }
   await db.update(matches).set(patch).where(eq(matches.id, matchId));
@@ -89,7 +103,11 @@ export async function addMatchEvent(
   const creditedTeam = input.type === "own_goal" ? otherTeam : sideTeam;
   const minute = input.minute != null && Number.isFinite(input.minute) ? Math.max(0, Math.min(130, Math.round(input.minute))) : null;
 
-  await db.insert(matchEvents).values({ matchId, teamId: creditedTeam, playerId: input.playerId, type: input.type, minute, note: input.note ?? null, createdBy: me.id });
+  const [created] = await db
+    .insert(matchEvents)
+    .values({ matchId, teamId: creditedTeam, playerId: input.playerId, type: input.type, minute, note: input.note ?? null, createdBy: me.id })
+    .returning({ id: matchEvents.id });
+  const undo = [created.id];
 
   let extra = "";
   if (input.playerId && input.type === "yellow") {
@@ -97,7 +115,11 @@ export async function addMatchEvent(
       where: and(eq(matchEvents.matchId, matchId), eq(matchEvents.playerId, input.playerId), eq(matchEvents.type, "yellow")),
     });
     if (yellows.length === 2) {
-      await db.insert(matchEvents).values({ matchId, teamId: sideTeam, playerId: input.playerId, type: "red", minute, note: "Second yellow", createdBy: me.id });
+      const [red] = await db
+        .insert(matchEvents)
+        .values({ matchId, teamId: sideTeam, playerId: input.playerId, type: "red", minute, note: "Second yellow", createdBy: me.id })
+        .returning({ id: matchEvents.id });
+      undo.push(red.id);
       input = { ...input, type: "red" };
       extra = " Second yellow → red card issued.";
     }
@@ -112,7 +134,16 @@ export async function addMatchEvent(
   if (["goal", "penalty_goal", "own_goal"].includes(input.type)) await recalcScore(matchId);
   await audit(me.id, "event.add", { matchId, ...input });
   refresh(matchId);
-  return { ok: `Recorded.${extra}` };
+  return { ok: `Recorded.${extra}`, undo };
+}
+
+export async function removeMatchEvents(eventIds: number[]): Promise<R> {
+  // Newest first, so a second-yellow red goes before its yellow.
+  for (const id of [...eventIds].sort((a, b) => b - a)) {
+    const r = await removeMatchEvent(id);
+    if (r.error) return r;
+  }
+  return { ok: "Undone." };
 }
 
 export async function removeMatchEvent(eventId: number): Promise<R> {
@@ -121,6 +152,15 @@ export async function removeMatchEvent(eventId: number): Promise<R> {
   const { me, error } = await load(e.matchId);
   if (error) return { error };
   await db.delete(matchEvents).where(eq(matchEvents.id, eventId));
+  // Undoing a red card lifts the automatic suspension it created (unless another red in this match remains).
+  if (e.type === "red" && e.playerId) {
+    const p = await db.query.players.findFirst({ where: eq(players.id, e.playerId) });
+    const otherRed = await db.query.matchEvents.findFirst({
+      where: and(eq(matchEvents.matchId, e.matchId), eq(matchEvents.playerId, e.playerId), eq(matchEvents.type, "red")),
+    });
+    if (p?.status === "suspended" && p.statusNote?.includes(`match #${e.matchId} `) && !otherRed)
+      await db.update(players).set({ status: "active", statusNote: null }).where(eq(players.id, e.playerId));
+  }
   await recalcScore(e.matchId);
   await audit(me.id, "event.remove", { eventId, matchId: e.matchId, type: e.type });
   refresh(e.matchId);

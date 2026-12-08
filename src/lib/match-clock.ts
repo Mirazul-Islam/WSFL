@@ -4,9 +4,12 @@ export function matchMinute(opts: {
   halfLength: number;
   firstHalfStartedAt: string | null;
   secondHalfStartedAt: string | null;
+  /** While the referee has stopped the clock, time stands still at this instant. */
+  pausedAt?: string | null;
   now: number;
 }) {
-  const { status, halfLength, firstHalfStartedAt, secondHalfStartedAt, now } = opts;
+  const { status, halfLength, firstHalfStartedAt, secondHalfStartedAt } = opts;
+  const now = opts.pausedAt ? Date.parse(opts.pausedAt) : opts.now;
   if (status === "halftime") return { label: "HT", minute: halfLength };
   if (status !== "live") return null;
   if (secondHalfStartedAt) {

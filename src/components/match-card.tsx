@@ -16,6 +16,7 @@ export function StatusPill({ m }: { m: MatchWithTeams }) {
           halfLength={m.halfLength}
           firstHalfStartedAt={m.firstHalfStartedAt?.toISOString() ?? null}
           secondHalfStartedAt={m.secondHalfStartedAt?.toISOString() ?? null}
+              pausedAt={m.pausedAt?.toISOString() ?? null}
         />
       </span>
     );

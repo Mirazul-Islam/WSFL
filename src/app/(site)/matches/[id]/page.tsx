@@ -59,6 +59,7 @@ export default async function MatchPage({ params }: Params) {
     halfLength: m.halfLength,
     firstHalfStartedAt: m.firstHalfStartedAt?.toISOString() ?? null,
     secondHalfStartedAt: m.secondHalfStartedAt?.toISOString() ?? null,
+    pausedAt: m.pausedAt?.toISOString() ?? null,
   };
   const now = live ? matchMinute({ ...clock, now: Date.now() }) : null;
   const upcoming = m.status === "scheduled" && m.kickoffAt && !m.timeTbc && m.kickoffAt.getTime() > Date.now();

@@ -138,6 +138,8 @@ export const matches = pgTable(
     firstHalfStartedAt: timestamp("first_half_started_at", { withTimezone: true }),
     secondHalfStartedAt: timestamp("second_half_started_at", { withTimezone: true }),
     endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** Set while the referee has stopped the clock; on resume the current half start moves forward by the pause. */
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
     homeScore: integer("home_score").notNull().default(0),
     awayScore: integer("away_score").notNull().default(0),
     homePens: integer("home_pens"),

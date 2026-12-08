@@ -34,6 +34,7 @@ export default async function ConsolePage({ params }: { params: Promise<{ id: st
     stage: m.stage,
     halfLength: m.halfLength,
     firstHalfStartedAt: m.firstHalfStartedAt?.toISOString() ?? null,
+    pausedAt: m.pausedAt?.toISOString() ?? null,
     secondHalfStartedAt: m.secondHalfStartedAt?.toISOString() ?? null,
     homeScore: m.homeScore,
     awayScore: m.awayScore,
@@ -43,7 +44,7 @@ export default async function ConsolePage({ params }: { params: Promise<{ id: st
     home: team(m.homeTeam),
     away: team(m.awayTeam),
     events: m.events.map((e) => ({
-      id: e.id, type: e.type, teamId: e.teamId, minute: e.minute, note: e.note,
+      id: e.id, type: e.type, teamId: e.teamId, playerId: e.playerId, minute: e.minute, note: e.note,
       playerName: e.player ? `${e.player.firstName} ${e.player.lastName}` : null,
       playerTeamId: e.player?.teamId ?? null,
     })),

@@ -76,6 +76,7 @@ function MatchupCard({ m, big }: { m: MatchWithTeams; big: boolean }) {
               halfLength={m.halfLength}
               firstHalfStartedAt={m.firstHalfStartedAt?.toISOString() ?? null}
               secondHalfStartedAt={m.secondHalfStartedAt?.toISOString() ?? null}
+              pausedAt={m.pausedAt?.toISOString() ?? null}
             />
           </span>
         ) : m.status === "finished" ? (
