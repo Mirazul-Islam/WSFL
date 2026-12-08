@@ -16,11 +16,16 @@ export type DB = NeonHttpDatabase<typeof schema>;
 /** True on Netlify / AWS Lambda / other serverless hosts, where the local disk is read-only. */
 export const isServerless = !!(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT || process.env.VERCEL);
 
-const g = globalThis as unknown as { __sflDb?: DB };
+const g = globalThis as unknown as { __sflDb?: DB; Netlify?: { env?: { get(k: string): string | undefined } } };
+
+/** True when Netlify Database is connected (reads the same sources as `@netlify/database`). */
+export function hasNetlifyDatabase(): boolean {
+  return !!(g.Netlify?.env?.get("NETLIFY_DB_URL") || process.env.NETLIFY_DB_URL);
+}
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 function create(): DB {
-  if (process.env.NETLIFY_DB_URL) {
+  if (hasNetlifyDatabase()) {
     const { getDatabase } = require("@netlify/database") as typeof import("@netlify/database");
     const conn = getDatabase();
     if (conn.driver === "serverless") return drizzleNeon(conn.httpClient, { schema });
