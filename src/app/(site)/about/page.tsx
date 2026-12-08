@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { FacebookIcon, InstagramIcon, MailIcon, TrophyIcon, WhatsappIcon } from "@/components/icons";
@@ -43,7 +44,7 @@ export default function AboutPage() {
         </section>
 
         <section>
-          <h2 className="display mb-6 text-4xl">Hall of champions</h2>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><h2 className="display text-4xl">Hall of champions</h2><Link href="/champions" className="text-sm text-gold">Photos from every final →</Link></div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <WhosNext />
             {[...CHAMPIONS].reverse().map((c, i) => (

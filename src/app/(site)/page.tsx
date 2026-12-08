@@ -187,7 +187,7 @@ export default async function Home() {
               </Link>
             </div>
             <div>
-              <p className="eyebrow mb-4">Hall of champions</p>
+              <div className="mb-4 flex items-center justify-between gap-4"><p className="eyebrow">Hall of champions</p><Link href="/champions" className="text-sm text-gold">All winners &amp; photos →</Link></div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <div className="flex items-center gap-3 rounded-xl border border-dashed border-gold/60 bg-gold/5 px-3 py-2.5">
                   <span className="grid size-[18px] shrink-0 place-items-center font-display text-gold">?</span>
