@@ -10,7 +10,7 @@ export const HANDBOOK: RuleSection[] = [
       { title: "Participation", text: "The tournament will consist of 8–12 teams and run for approximately 8–10 weeks." },
       { title: "Age eligibility", text: "Each team may register no more than one player under the age of 17." },
       { title: "Group stage", text: "Teams will be divided into two groups of four or six teams, with each team playing three or five group-stage matches, respectively." },
-      { title: "Standings", text: "The tournament operates on a points-based league table. The top four teams in the table qualify for the semi-final and final stages." },
+      { title: "Standings", text: "Each group has its own points table. The top two teams in each group qualify for the semi-finals: A1 v B2 and A2 v B1, with the winners meeting in the final." },
       { title: "Attendance", text: "Teams must attend every scheduled match regardless of their standings, unless at least 24 hours' notice is provided to the organizer. A no-show results in a 3–0 victory and three points for the opposing team." },
       { title: "Match duration", text: "Regular matches last 55 minutes: two 25-minute halves and a five-minute interval. The final lasts one hour." },
       { title: "Scheduling", text: "Match times depend on availability. Teams may request a preferred date or time, subject to availability. Kick-off times may be 8, 9, 10 or 11 p.m., or midnight." },
