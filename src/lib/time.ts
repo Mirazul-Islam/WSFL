@@ -84,3 +84,6 @@ type Kickoff = { kickoffAt: Date | null; timeTbc?: boolean | null };
 export const kickoffTime = (m: Kickoff) => (m.timeTbc ? "TBC" : formatTime(m.kickoffAt));
 export const kickoffDateTime = (m: Kickoff) =>
   !m.kickoffAt ? "Date TBC" : m.timeTbc ? `${formatShortDay(m.kickoffAt)} · Time TBC` : formatDateTime(m.kickoffAt);
+
+/** Matchday a kick-off belongs to: games up to 6 AM count toward the previous evening (they run late into the night). */
+export const matchdayKey = (d: Date) => localDateKey(new Date(d.getTime() - 6 * 3600e3));

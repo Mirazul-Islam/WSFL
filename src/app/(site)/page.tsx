@@ -13,12 +13,11 @@ import { TeamBadge } from "@/components/team-badge";
 import { GALLERY } from "@/lib/gallery";
 import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
 import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams, isLive, type MatchWithTeams } from "@/lib/queries";
-import { formatDay, kickoffTime, localDateKey, localToUtc } from "@/lib/time";
+import { formatDay, kickoffTime, localToUtc, matchdayKey } from "@/lib/time";
 
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
 
-/** Matches up to 6 AM belong to the previous evening's matchday (games run late into the night). */
-const nightKey = (d: Date) => localDateKey(new Date(d.getTime() - 6 * 3600e3));
+const nightKey = matchdayKey;
 
 /** Deterministic gold dust (same on server and client). */
 const DUST = Array.from({ length: 26 }, (_, i) => {

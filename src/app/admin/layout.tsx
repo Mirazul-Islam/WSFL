@@ -24,6 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/referee", label: "Live scoring" },
         { href: "/admin/teams", label: "Teams & players" },
         { href: "/admin/waivers", label: "Waivers", badge: unsigned },
+        { href: "/admin/share", label: "Instagram" },
         { href: "/admin/discipline", label: "Discipline" },
         { href: "/admin/users", label: "Staff accounts" },
         { href: "/admin/season", label: "Season" },
