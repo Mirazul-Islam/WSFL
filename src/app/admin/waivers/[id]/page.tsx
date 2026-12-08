@@ -8,7 +8,7 @@ import { WaiverDocument } from "@/components/waiver-document";
 export const metadata = { title: "Signed waiver" };
 
 export default async function SignedWaiver({ params }: { params: Promise<{ id: string }> }) {
-  const w = await db.query.waivers.findFirst({ where: eq(waivers.id, Number((await params).id)), with: { player: { with: { team: true } } } });
+  const w = await db._query.waivers.findFirst({ where: eq(waivers.id, Number((await params).id)), with: { player: { with: { team: true } } } });
   if (!w) notFound();
   return (
     <div className="mx-auto max-w-3xl">

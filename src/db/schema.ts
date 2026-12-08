@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm";
+import { relations } from "drizzle-orm/_relations";
 import { boolean, index, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -184,7 +184,7 @@ export const auditLog = pgTable("audit_log", {
   createdAt: createdAt(),
 });
 
-// ---- relations (for db.query.*) ----
+// ---- relations (for db._query.*) ----
 export const seasonsRelations = relations(seasons, ({ many }) => ({ groups: many(groups), teams: many(teams) }));
 export const groupsRelations = relations(groups, ({ one, many }) => ({
   season: one(seasons, { fields: [groups.seasonId], references: [seasons.id] }),

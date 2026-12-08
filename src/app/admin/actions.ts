@@ -114,7 +114,7 @@ export async function saveTeam(_: ActionResult, fd: FormData): Promise<ActionRes
 
 export async function deleteTeam(id: number) {
   const me = await requireAdmin();
-  const t = await db.query.teams.findFirst({ where: eq(teams.id, id) });
+  const t = await db._query.teams.findFirst({ where: eq(teams.id, id) });
   await db.delete(teams).where(eq(teams.id, id));
   await audit(me.id, "team.delete", { id, name: t?.name });
   refresh();
@@ -131,7 +131,7 @@ export async function rotateTeamWaiverLink(id: number) {
 // =============================================================== players
 
 async function checkRosterRules(teamId: number, playerId: number | null, dob: string | null) {
-  const roster = await db.query.players.findMany({ where: eq(players.teamId, teamId) });
+  const roster = await db._query.players.findMany({ where: eq(players.teamId, teamId) });
   const others = roster.filter((p) => p.id !== playerId);
   if (!playerId && others.length >= LEAGUE.roster.max) return `Roster is full (${LEAGUE.roster.max} players max).`;
   if (dob && ageOn(dob) < 17) {
@@ -210,7 +210,7 @@ export async function bulkAddPlayers(teamId: number, _: ActionResult, fd: FormDa
 
 export async function deletePlayer(id: number) {
   const me = await requireAdmin();
-  const p = await db.query.players.findFirst({ where: eq(players.id, id) });
+  const p = await db._query.players.findFirst({ where: eq(players.id, id) });
   await db.delete(players).where(eq(players.id, id));
   await audit(me.id, "player.delete", { id, name: p ? `${p.firstName} ${p.lastName}` : null });
   refresh();
@@ -258,7 +258,7 @@ export async function saveMatch(_: ActionResult, fd: FormData): Promise<ActionRe
     updatedAt: new Date(),
   };
   if (stage === "group" && !values.groupId && homeTeamId) {
-    const t = await db.query.teams.findFirst({ where: eq(teams.id, homeTeamId) });
+    const t = await db._query.teams.findFirst({ where: eq(teams.id, homeTeamId) });
     values.groupId = t?.groupId ?? null;
   }
   if (id) {
@@ -292,7 +292,7 @@ export async function deleteMatch(id: number) {
 export async function recordForfeit(matchId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const me = await requireAdmin();
   const side = str(fd, "side") as "home" | "away" | "";
-  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  const m = await db._query.matches.findFirst({ where: eq(matches.id, matchId) });
   if (!m) return { error: "Match not found." };
   if (!side) {
     await db.update(matches).set({ forfeitBy: null, updatedAt: new Date() }).where(eq(matches.id, matchId));
@@ -343,8 +343,8 @@ export async function generateFixtures(_: ActionResult, fd: FormData): Promise<A
   const field = optStr(fd, "field");
   const replace = bool(fd, "replace");
 
-  const groupList = await db.query.groups.findMany({ where: eq(groups.seasonId, seasonId) });
-  const teamList = await db.query.teams.findMany({ where: eq(teams.seasonId, seasonId) });
+  const groupList = await db._query.groups.findMany({ where: eq(groups.seasonId, seasonId) });
+  const teamList = await db._query.teams.findMany({ where: eq(teams.seasonId, seasonId) });
 
   // Build per-group rounds, then interleave groups round by round.
   const perGroup = groupList
@@ -359,7 +359,7 @@ export async function generateFixtures(_: ActionResult, fd: FormData): Promise<A
       for (const [h, a] of rounds[r] ?? []) queue.push({ groupId: g.id, round: r + 1, home: h.id, away: a.id });
 
   if (replace) {
-    const old = await db.query.matches.findMany({ where: and(eq(matches.seasonId, seasonId), eq(matches.stage, "group"), eq(matches.status, "scheduled")) });
+    const old = await db._query.matches.findMany({ where: and(eq(matches.seasonId, seasonId), eq(matches.stage, "group"), eq(matches.status, "scheduled")) });
     if (old.length) await db.delete(matches).where(inArray(matches.id, old.map((m) => m.id)));
   }
 
@@ -417,7 +417,7 @@ export async function addDeduction(_: ActionResult, fd: FormData): Promise<Actio
   const points = optInt(fd, "points");
   const reason = str(fd, "reason");
   if (!teamId || !points || !reason) return { error: "Team, points and reason are required." };
-  const t = await db.query.teams.findFirst({ where: eq(teams.id, teamId) });
+  const t = await db._query.teams.findFirst({ where: eq(teams.id, teamId) });
   if (!t) return { error: "Team not found." };
   await db.insert(deductions).values({ seasonId: t.seasonId, teamId, points, reason, matchId: optInt(fd, "matchId"), createdBy: me.id });
   await audit(me.id, "deduction.add", { team: t.name, points, reason });
@@ -448,7 +448,7 @@ export async function saveUser(_: ActionResult, fd: FormData): Promise<ActionRes
   if (!id && password.length < 8) return { error: "Set a password of at least 8 characters." };
   if (id && password && password.length < 8) return { error: "New password must be at least 8 characters." };
 
-  const clash = await db.query.users.findFirst({ where: eq(users.email, email) });
+  const clash = await db._query.users.findFirst({ where: eq(users.email, email) });
   if (clash && clash.id !== id) return { error: "Another account already uses that email." };
 
   if (id === me.id && (role !== "admin" || !active)) return { error: "You can't remove your own admin access." };
@@ -470,7 +470,7 @@ export async function saveUser(_: ActionResult, fd: FormData): Promise<ActionRes
 
 export async function deleteEventAdmin(eventId: number) {
   const me = await requireAdmin();
-  const e = await db.query.matchEvents.findFirst({ where: eq(matchEvents.id, eventId) });
+  const e = await db._query.matchEvents.findFirst({ where: eq(matchEvents.id, eventId) });
   if (!e) return;
   await db.delete(matchEvents).where(eq(matchEvents.id, eventId));
   await recalcScore(e.matchId);

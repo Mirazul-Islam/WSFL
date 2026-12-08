@@ -15,7 +15,7 @@ export const metadata = { title: "Player" };
 
 export default async function AdminPlayer({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
-  const p = await db.query.players.findFirst({ where: eq(players.id, id), with: { team: true, waiver: true } });
+  const p = await db._query.players.findFirst({ where: eq(players.id, id), with: { team: true, waiver: true } });
   if (!p) notFound();
   const link = `${siteUrl()}/waiver/${p.waiverToken}`;
   return (

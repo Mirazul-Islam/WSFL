@@ -20,7 +20,7 @@ function validSignature(v: string) {
 
 export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const token = str(fd, "token");
-  const player = await db.query.players.findFirst({ where: eq(players.waiverToken, token), with: { waiver: true } });
+  const player = await db._query.players.findFirst({ where: eq(players.waiverToken, token), with: { waiver: true } });
   if (!player) return { error: "This waiver link is no longer valid. Ask the league admin for a new one." };
   if (player.waiver) return { error: "This waiver has already been signed." };
 

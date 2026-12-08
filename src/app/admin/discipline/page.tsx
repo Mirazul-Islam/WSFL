@@ -17,7 +17,7 @@ export default async function Discipline() {
   if (!season) return <AdminHeader title="Discipline" />;
   const [teamList, deds, stats] = await Promise.all([
     getTeams(season.id),
-    db.query.deductions.findMany({ where: eq(deductions.seasonId, season.id), with: { team: true }, orderBy: desc(deductions.createdAt) }),
+    db._query.deductions.findMany({ where: eq(deductions.seasonId, season.id), with: { team: true }, orderBy: desc(deductions.createdAt) }),
     getPlayerStats(season.id),
   ]);
   const roster = await getRosters(teamList.map((t) => t.id));

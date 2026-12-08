@@ -13,7 +13,7 @@ export default async function NewMatch() {
   const [teamList, groupList, refs] = await Promise.all([
     getTeams(season.id),
     getGroups(season.id),
-    db.query.users.findMany({ where: inArray(users.role, ["referee", "admin"]), columns: { id: true, name: true, active: true } }),
+    db._query.users.findMany({ where: inArray(users.role, ["referee", "admin"]), columns: { id: true, name: true, active: true } }),
   ]);
   return (
     <div className="max-w-4xl">

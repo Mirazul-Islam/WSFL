@@ -6,24 +6,24 @@ import { deductions, groups, matchEvents, matches, players, seasons, teams, type
 
 export const getActiveSeason = cache(async () => {
   return (
-    (await db.query.seasons.findFirst({ where: eq(seasons.isActive, true), orderBy: desc(seasons.id) })) ??
-    (await db.query.seasons.findFirst({ orderBy: desc(seasons.id) })) ??
+    (await db._query.seasons.findFirst({ where: eq(seasons.isActive, true), orderBy: desc(seasons.id) })) ??
+    (await db._query.seasons.findFirst({ orderBy: desc(seasons.id) })) ??
     null
   );
 });
 
 export const getGroups = cache(async (seasonId: number) =>
-  db.query.groups.findMany({ where: eq(groups.seasonId, seasonId), orderBy: [asc(groups.sortOrder), asc(groups.name)] }),
+  db._query.groups.findMany({ where: eq(groups.seasonId, seasonId), orderBy: [asc(groups.sortOrder), asc(groups.name)] }),
 );
 
 export const getTeams = cache(async (seasonId: number) =>
-  db.query.teams.findMany({ where: eq(teams.seasonId, seasonId), orderBy: asc(teams.name) }),
+  db._query.teams.findMany({ where: eq(teams.seasonId, seasonId), orderBy: asc(teams.name) }),
 );
 
 export type MatchWithTeams = Match & { homeTeam: Team | null; awayTeam: Team | null; groupName: string | null };
 
 export const getMatches = cache(async (seasonId: number): Promise<MatchWithTeams[]> => {
-  const rows = await db.query.matches.findMany({
+  const rows = await db._query.matches.findMany({
     where: eq(matches.seasonId, seasonId),
     with: { homeTeam: true, awayTeam: true, group: true },
     orderBy: [asc(matches.kickoffAt), asc(matches.id)],
@@ -160,7 +160,7 @@ export const getPlayerStats = cache(async (seasonId: number) => {
 });
 
 export async function getMatchDetail(id: number) {
-  const m = await db.query.matches.findFirst({
+  const m = await db._query.matches.findFirst({
     where: eq(matches.id, id),
     with: {
       homeTeam: true,
@@ -175,7 +175,7 @@ export async function getMatchDetail(id: number) {
 
 export async function getRosters(teamIds: number[]) {
   if (!teamIds.length) return [];
-  return db.query.players.findMany({
+  return db._query.players.findMany({
     where: inArray(players.teamId, teamIds),
     with: { waiver: { columns: { id: true, signedAt: true } } },
     orderBy: [asc(players.jerseyNumber), asc(players.lastName)],
@@ -184,13 +184,13 @@ export async function getRosters(teamIds: number[]) {
 
 /** Recalculate a match score from its events (forfeits are a fixed 3–0). */
 export async function recalcScore(matchId: number) {
-  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  const m = await db._query.matches.findFirst({ where: eq(matches.id, matchId) });
   if (!m) return;
   let home = 0, away = 0;
   if (m.forfeitBy === "home") away = 3;
   else if (m.forfeitBy === "away") home = 3;
   else {
-    const evs = await db.query.matchEvents.findMany({ where: eq(matchEvents.matchId, matchId) });
+    const evs = await db._query.matchEvents.findMany({ where: eq(matchEvents.matchId, matchId) });
     for (const e of evs) {
       if (e.type !== "goal" && e.type !== "penalty_goal" && e.type !== "own_goal") continue;
       if (e.teamId === m.homeTeamId) home++;

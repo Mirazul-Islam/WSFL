@@ -15,7 +15,7 @@ function canOfficiate(u: User, m: Match) {
 
 async function load(matchId: number) {
   const me = await requireReferee();
-  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  const m = await db._query.matches.findFirst({ where: eq(matches.id, matchId) });
   if (!m) return { me, m: null, error: "Match not found." };
   if (!canOfficiate(me, m)) return { me, m, error: "You're not the referee for this match. Ask an admin to assign you, or claim it if unassigned." };
   return { me, m, error: null };
@@ -25,7 +25,7 @@ const refresh = (_matchId: number) => revalidatePath("/", "layout");
 
 export async function claimMatch(matchId: number): Promise<R> {
   const me = await requireReferee();
-  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  const m = await db._query.matches.findFirst({ where: eq(matches.id, matchId) });
   if (!m) return { error: "Match not found." };
   if (m.refereeId && m.refereeId !== me.id && me.role !== "admin") return { error: "Another referee is assigned." };
   await db.update(matches).set({ refereeId: me.id, updatedAt: new Date() }).where(eq(matches.id, matchId));
@@ -82,7 +82,7 @@ export async function addMatchEvent(
   if (!sideTeam || !otherTeam) return { error: "Teams not set." };
 
   if (input.playerId) {
-    const p = await db.query.players.findFirst({ where: eq(players.id, input.playerId) });
+    const p = await db._query.players.findFirst({ where: eq(players.id, input.playerId) });
     if (!p || p.teamId !== sideTeam) return { error: "That player isn't on this team." };
   }
   // Own goals are credited to the opponent; the player is from the side that conceded.
@@ -93,7 +93,7 @@ export async function addMatchEvent(
 
   let extra = "";
   if (input.playerId && input.type === "yellow") {
-    const yellows = await db.query.matchEvents.findMany({
+    const yellows = await db._query.matchEvents.findMany({
       where: and(eq(matchEvents.matchId, matchId), eq(matchEvents.playerId, input.playerId), eq(matchEvents.type, "yellow")),
     });
     if (yellows.length === 2) {
@@ -116,7 +116,7 @@ export async function addMatchEvent(
 }
 
 export async function removeMatchEvent(eventId: number): Promise<R> {
-  const e = await db.query.matchEvents.findFirst({ where: eq(matchEvents.id, eventId) });
+  const e = await db._query.matchEvents.findFirst({ where: eq(matchEvents.id, eventId) });
   if (!e) return { error: "Event not found." };
   const { me, error } = await load(e.matchId);
   if (error) return { error };

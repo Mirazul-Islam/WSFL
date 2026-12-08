@@ -10,9 +10,9 @@ export const metadata = { title: "Season" };
 
 export default async function SeasonPage({ searchParams }: { searchParams: Promise<{ id?: string; new?: string }> }) {
   const sp = await searchParams;
-  const all = await db.query.seasons.findMany({ orderBy: desc(seasons.id) });
+  const all = await db._query.seasons.findMany({ orderBy: desc(seasons.id) });
   const current = sp.new ? undefined : all.find((s) => s.id === Number(sp.id)) ?? all.find((s) => s.isActive) ?? all[0];
-  const groupList = current ? await db.query.groups.findMany({ where: eq(groups.seasonId, current.id), orderBy: asc(groups.sortOrder) }) : [];
+  const groupList = current ? await db._query.groups.findMany({ where: eq(groups.seasonId, current.id), orderBy: asc(groups.sortOrder) }) : [];
 
   return (
     <div className="space-y-6">

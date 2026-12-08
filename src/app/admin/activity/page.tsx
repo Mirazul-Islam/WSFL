@@ -7,7 +7,7 @@ import { formatFull } from "@/lib/time";
 export const metadata = { title: "Activity" };
 
 export default async function Activity() {
-  const rows = await db.query.auditLog.findMany({ with: { user: { columns: { name: true } } }, orderBy: desc(auditLog.id), limit: 300 });
+  const rows = await db._query.auditLog.findMany({ with: { user: { columns: { name: true } } }, orderBy: desc(auditLog.id), limit: 300 });
   return (
     <div>
       <AdminHeader title="Activity log" sub="Every change made by admins and referees (latest 300)." />

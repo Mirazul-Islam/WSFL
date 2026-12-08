@@ -16,7 +16,7 @@ const ROLE_INFO = {
 };
 
 export default async function Users() {
-  const list = await db.query.users.findMany({ orderBy: [asc(users.role), asc(users.name)] });
+  const list = await db._query.users.findMany({ orderBy: [asc(users.role), asc(users.name)] });
   const season = await getActiveSeason();
   const teamList = season ? await getTeams(season.id) : [];
   return (

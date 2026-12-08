@@ -21,7 +21,7 @@ export default async function WaiverPage({ params, searchParams }: { params: Pro
     );
   }
 
-  const player = await db.query.players.findFirst({ where: eq(players.waiverToken, token), with: { team: true, waiver: true } });
+  const player = await db._query.players.findFirst({ where: eq(players.waiverToken, token), with: { team: true, waiver: true } });
   if (player) {
     if (player.waiver) {
       return (
@@ -46,7 +46,7 @@ export default async function WaiverPage({ params, searchParams }: { params: Pro
     );
   }
 
-  const team = await db.query.teams.findFirst({
+  const team = await db._query.teams.findFirst({
     where: eq(teams.waiverToken, token),
     with: { players: { with: { waiver: { columns: { id: true } } }, orderBy: [asc(players.firstName)] } },
   });

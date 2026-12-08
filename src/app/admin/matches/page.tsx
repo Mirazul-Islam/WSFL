@@ -19,7 +19,7 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
   if (!season) return <AdminHeader title="Schedule" sub="Create a season first." />;
   const all = await getMatches(season.id);
   const refIds = [...new Set(all.map((m) => m.refereeId).filter(Boolean))] as number[];
-  const refs = refIds.length ? await db.query.users.findMany({ where: inArray(users.id, refIds), columns: { id: true, name: true } }) : [];
+  const refs = refIds.length ? await db._query.users.findMany({ where: inArray(users.id, refIds), columns: { id: true, name: true } }) : [];
   const list = all.filter((m) =>
     filter === "open" ? m.status !== "finished" && m.status !== "cancelled" : filter === "noref" ? !m.refereeId && m.status === "scheduled" : filter === "results" ? m.status === "finished" : true,
   );

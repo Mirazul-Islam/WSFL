@@ -12,14 +12,14 @@ import { getMatches, getPlayerStats, getRosters, getStandings } from "@/lib/quer
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const t = await db.query.teams.findFirst({ where: eq(teams.id, Number((await params).id)) });
+  const t = await db._query.teams.findFirst({ where: eq(teams.id, Number((await params).id)) });
   return { title: t?.name ?? "Team" };
 }
 
 export default async function TeamPage({ params }: Params) {
   const id = Number((await params).id);
   if (!Number.isFinite(id)) notFound();
-  const team = await db.query.teams.findFirst({ where: eq(teams.id, id), with: { group: true } });
+  const team = await db._query.teams.findFirst({ where: eq(teams.id, id), with: { group: true } });
   if (!team) notFound();
 
   const [roster, all, tables, stats, deds] = await Promise.all([
@@ -27,7 +27,7 @@ export default async function TeamPage({ params }: Params) {
     getMatches(team.seasonId),
     getStandings(team.seasonId),
     getPlayerStats(team.seasonId),
-    db.query.deductions.findMany({ where: and(eq(deductions.teamId, id)) }),
+    db._query.deductions.findMany({ where: and(eq(deductions.teamId, id)) }),
   ]);
   const ms = all.filter((m) => m.homeTeamId === id || m.awayTeamId === id);
   const row = tables.flatMap((t) => t.rows.map((r, i) => ({ ...r, pos: i + 1, group: t.group }))).find((r) => r.team.id === id);

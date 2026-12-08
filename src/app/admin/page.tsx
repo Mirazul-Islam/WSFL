@@ -18,7 +18,7 @@ export default async function AdminDashboard() {
   const [teamList, matchList, refs] = await Promise.all([
     getTeams(season.id),
     getMatches(season.id),
-    db.query.users.findMany({ columns: { id: true, role: true, active: true } }),
+    db._query.users.findMany({ columns: { id: true, role: true, active: true } }),
   ]);
   const roster = await getRosters(teamList.map((t) => t.id));
   const signed = roster.filter((p) => p.waiver).length;

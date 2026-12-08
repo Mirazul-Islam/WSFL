@@ -11,7 +11,7 @@ export async function login(_: ActionResult, fd: FormData): Promise<ActionResult
   const email = str(fd, "email").toLowerCase();
   const password = str(fd, "password");
   const next = str(fd, "next");
-  const u = await db.query.users.findFirst({ where: eq(sql`lower(${users.email})`, email) });
+  const u = await db._query.users.findFirst({ where: eq(sql`lower(${users.email})`, email) });
   if (!u || !u.active || !(await checkPassword(password, u.passwordHash))) {
     return { error: "Incorrect email or password." };
   }
@@ -38,7 +38,7 @@ export async function setup(_: ActionResult, fd: FormData): Promise<ActionResult
 
   const [u] = await db.insert(users).values({ name, email, passwordHash: await hashPassword(password), role: "admin" }).returning();
 
-  const existing = await db.query.seasons.findFirst();
+  const existing = await db._query.seasons.findFirst();
   if (!existing) {
     const [s] = await db
       .insert(seasons)

@@ -9,7 +9,6 @@ import { sql } from "drizzle-orm";
 import * as schema from "../src/db/schema";
 
 const { seasons, groups, teams, players, matches, matchEvents, users, waivers, deductions } = schema;
-const url = process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
 const force = process.argv.includes("--force");
 
 const TEAMS = [
@@ -37,15 +36,9 @@ const addDays = (d: string, n: number) => {
 };
 
 async function getDb() {
-  if (url) {
-    const { neon } = await import("@neondatabase/serverless");
-    const { drizzle } = await import("drizzle-orm/neon-http");
-    return { db: drizzle(neon(url), { schema }), close: async () => {} };
-  }
-  const { PGlite } = await import("@electric-sql/pglite");
-  const { drizzle } = await import("drizzle-orm/pglite");
-  const client = new PGlite(process.env.PGLITE_DIR || "./.data/pglite");
-  return { db: drizzle(client, { schema }), close: () => client.close() };
+  // Uses the Netlify Database connection. Run via: npx netlify dev:exec npm run db:seed-demo
+  const { drizzle } = await import("drizzle-orm/netlify-db");
+  return { db: drizzle({ schema }), close: async () => {} };
 }
 
 async function main() {

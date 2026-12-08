@@ -19,7 +19,7 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
   const [teamList, groupList, refs] = await Promise.all([
     getTeams(m.seasonId),
     getGroups(m.seasonId),
-    db.query.users.findMany({ where: inArray(users.role, ["referee", "admin"]), columns: { id: true, name: true, active: true } }),
+    db._query.users.findMany({ where: inArray(users.role, ["referee", "admin"]), columns: { id: true, name: true, active: true } }),
   ]);
   const home = m.homeTeam?.name ?? m.homeLabel ?? "Home";
   const away = m.awayTeam?.name ?? m.awayLabel ?? "Away";

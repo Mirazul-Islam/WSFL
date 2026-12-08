@@ -30,7 +30,7 @@ export async function endSession() {
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const s = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
   if (!s) return null;
-  const u = await db.query.users.findFirst({ where: eq(users.id, s.uid) });
+  const u = await db._query.users.findFirst({ where: eq(users.id, s.uid) });
   if (!u || !u.active) return null;
   return u;
 });

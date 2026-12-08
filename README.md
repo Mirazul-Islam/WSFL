@@ -28,8 +28,8 @@ All logo text is converted to vector outlines. Regenerate the files with `npm ru
 
 Next.js 15 (App Router, server actions), Tailwind CSS 4, Drizzle ORM and Postgres.
 
-- **Production (Netlify)**: runs as Netlify serverless functions with Netlify DB (Neon Postgres) over HTTP.
-- **Local**: if no database URL is set, the app uses an embedded Postgres (PGlite) stored in `.data/`, so no install is needed.
+- **Database**: Netlify Database (managed Postgres) via Drizzle's `drizzle-orm/netlify-db` adapter. The connection is configured automatically by Netlify — no connection string to manage.
+- **Migrations**: SQL files in `netlify/database/migrations/`, applied by Netlify automatically on every deploy (deploy previews get their own database branch).
 
 ## Run locally
 
@@ -42,28 +42,23 @@ cp .env.example .env.local   # then set AUTH_SECRET (openssl rand -base64 32)
 ```
 
 ```bash
-npm run db:migrate
+npx netlify dev   # runs Next.js with a local Netlify Database emulation
 ```
 
 ```bash
-npm run db:seed-demo   # optional: fictional demo teams, results and a live match
+npx netlify dev:exec npm run db:seed-demo   # optional: fictional demo teams, results and a live match
 ```
 
-```bash
-npm run dev
-```
-
-Open http://localhost:3000. With the demo data, sign in at `/login` as `admin@wisesfl.test` or `ref@wisesfl.test` (password `wisesfl2026`). Without demo data, `/login` sends you to `/setup` to create the first admin.
+Open the URL `netlify dev` prints. With the demo data, sign in at `/login` as `admin@wisesfl.test` or `ref@wisesfl.test` (password `wisesfl2026`). Without demo data, `/login` sends you to `/setup` to create the first admin.
 
 ## Deploy to Netlify
 
 1. Create a new Netlify site from this repository. `netlify.toml` already sets the build command and the Next.js runtime.
-2. In the site, open **Extensions → Netlify DB** (or run `npx netlify db init`) to create the Postgres database. This sets `NETLIFY_DATABASE_URL` for you. Any Postgres works too: set `DATABASE_URL` instead.
-3. Set these environment variables:
+2. Set these environment variables:
    - `AUTH_SECRET`: a long random string (`openssl rand -base64 32`)
    - `NEXT_PUBLIC_SITE_URL`: your public URL, such as `https://wisesfl.ca`. Waiver links use it.
-4. Deploy. Each build runs database migrations first (`npm run netlify:build`).
-5. Visit `/setup` once to create the first admin account.
+3. Deploy. The database is provisioned on first use and Netlify applies the migrations before the deploy is published.
+4. Visit `/setup` once to create the first admin account.
 
 Don't run the demo seed against production.
 
@@ -71,7 +66,7 @@ Don't run the demo seed against production.
 
 Open **`/api/health`** on your site. It lists which settings are missing (it never shows their values), whether the database is reachable, whether the tables exist, and whether an admin has been created.
 
-- **500 on every page**: usually no database is connected. Enable Netlify DB (or set `DATABASE_URL`), then redeploy.
+- **500 on every page**: usually the database tables are missing. Check the deploy log for migration errors, then redeploy.
 - **500 only on `/login` or `/admin`**: `AUTH_SECRET` is not set.
 - For the exact error, open your site in Netlify → **Logs → Functions → server handler**.
 
@@ -100,8 +95,8 @@ src/app/(site)      public website
 src/app/admin       admin console + server actions
 src/app/referee     referee console + server actions
 src/app/waiver      waiver signing
-src/db              Drizzle schema + client (Neon or PGlite)
+src/db              Drizzle schema + Netlify Database client
 src/lib             standings engine, auth, time zone helpers, handbook, waiver text
-drizzle/            SQL migrations (npm run db:generate after schema changes)
-scripts/            migrate, demo seed, logo generators
+netlify/database/migrations/  SQL migrations (npm run db:generate -- --name <change> after schema changes)
+scripts/            demo seed, logo generators
 ```

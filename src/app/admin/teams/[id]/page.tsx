@@ -18,7 +18,7 @@ export const metadata = { title: "Team" };
 
 export default async function AdminTeam({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
-  const team = await db.query.teams.findFirst({ where: eq(teams.id, id) });
+  const team = await db._query.teams.findFirst({ where: eq(teams.id, id) });
   if (!team) notFound();
   const [groupList, roster] = await Promise.all([getGroups(team.seasonId), getRosters([id])]);
   const teamLink = `${siteUrl()}/waiver/${team.waiverToken}`;
