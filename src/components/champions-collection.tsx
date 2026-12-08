@@ -14,6 +14,7 @@ export type NextEdition = { edition: number; ordinal: string; finalLabel?: strin
 /** The champions "card collection": one holographic card per final, a mystery card for the current edition, and a full-screen viewer. */
 export function ChampionsCollection({ items, editions, next }: { items: GalleryItem[]; editions: EditionCard[]; next: NextEdition }) {
   const [open, setOpen] = useState<number | null>(null);
+  const extras = items.flatMap((it, i) => (it.edition ? [] : [i]));
 
   return (
     <>
@@ -23,6 +24,24 @@ export function ChampionsCollection({ items, editions, next }: { items: GalleryI
         ))}
         <MysteryCard next={next} />
       </div>
+      {extras.length > 0 && (
+        <div className="reveal mt-16">
+          <h3 className="display text-3xl">More moments</h3>
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {extras.map((i) => (
+              <button
+                key={items[i].src}
+                type="button"
+                onClick={() => setOpen(i)}
+                aria-label={`View photo: ${items[i].label}`}
+                className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-surface-2"
+              >
+                <Image src={items[i].src} alt={items[i].label} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover transition duration-500 group-hover:scale-105" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {open !== null && <Viewer items={items} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
     </>
   );
