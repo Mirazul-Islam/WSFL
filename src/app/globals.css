@@ -138,3 +138,204 @@
     display: none !important;
   }
 }
+
+/* ───────────── Champions page ───────────── */
+
+/* Gold foil lettering with a slow moving shine */
+.foil-text {
+  background: linear-gradient(100deg, #a87412 0%, #ffe08a 18%, #ffc21a 34%, #fff7dc 48%, #ffc21a 60%, #d99e00 76%, #ffe9a3 90%, #a87412 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: foil-shine 7s linear infinite;
+}
+@keyframes foil-shine {
+  to {
+    background-position: -220% center;
+  }
+}
+
+/* Outlined numerals */
+.outline-num {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(255 194 26 / 0.85);
+}
+
+/* Stadium floodlight beams */
+.beam {
+  position: absolute;
+  top: -10%;
+  width: 70vmax;
+  height: 140%;
+  transform-origin: 50% 0;
+  background: conic-gradient(from 180deg at 50% 0, transparent 166deg, rgb(255 222 140 / 0.16) 180deg, transparent 194deg);
+  filter: blur(6px);
+  pointer-events: none;
+  animation: beam-sweep 14s ease-in-out infinite alternate;
+}
+.beam-r {
+  animation-delay: -7s;
+}
+@keyframes beam-sweep {
+  from {
+    transform: translateX(-50%) rotate(-18deg);
+  }
+  to {
+    transform: translateX(-50%) rotate(14deg);
+  }
+}
+
+/* Gold dust drifting up through the hero */
+.dust {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff3c4 0%, #ffc21a 45%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: dust-rise linear infinite;
+}
+@keyframes dust-rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(var(--drift, 20px), -92vh, 0);
+    opacity: 0;
+  }
+}
+
+/* Slow zoom for the reigning champions photo */
+.ken-burns {
+  animation: ken-burns 22s ease-in-out infinite alternate;
+}
+@keyframes ken-burns {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.14) translate3d(-2%, -2%, 0);
+  }
+}
+
+/* Gold gradient frame (padding acts as the border) */
+.gold-frame {
+  background: linear-gradient(145deg, #fff1b8, #ffc21a 22%, #8a5a00 48%, #ffd666 70%, #b27800);
+}
+
+/* Holographic trading card: tilt + foil + glare follow the pointer (vars set in holo-card.tsx) */
+.holo {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  --hover: 0;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out, box-shadow 0.3s;
+  will-change: transform;
+}
+.holo:hover {
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.8), 0 0 40px -10px rgb(255 194 26 / 0.35);
+}
+.holo-foil,
+.holo-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: calc(var(--hover) * 1);
+  transition: opacity 0.3s;
+}
+.holo-foil {
+  background: repeating-linear-gradient(
+      115deg,
+      rgb(255 0 128 / 0.5) 0%,
+      rgb(255 214 0 / 0.5) 6%,
+      rgb(0 255 180 / 0.5) 12%,
+      rgb(0 170 255 / 0.5) 18%,
+      rgb(190 0 255 / 0.5) 24%,
+      rgb(255 0 128 / 0.5) 30%
+    ),
+    repeating-linear-gradient(55deg, transparent 0 3px, rgb(255 255 255 / 0.08) 3px 4px);
+  background-size: 300% 300%, auto;
+  background-position: var(--mx) var(--my), 0 0;
+  mix-blend-mode: color-dodge;
+  opacity: calc(var(--hover) * 0.28);
+}
+.holo-glare {
+  background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 0.35), transparent 45%);
+  mix-blend-mode: overlay;
+}
+
+/* Back of the mystery card */
+.card-back {
+  background:
+    radial-gradient(circle at 50% 40%, rgb(255 194 26 / 0.18), transparent 60%),
+    repeating-conic-gradient(from 0deg at 50% 40%, rgb(255 194 26 / 0.06) 0 6deg, transparent 6deg 12deg),
+    #0d0d11;
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 236 170 / 0.22) 50%, transparent 60%);
+  animation: shimmer 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes shimmer {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(60%);
+  }
+}
+
+/* Reveal sections as they scroll into view (where supported) */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foil-text,
+  .beam,
+  .dust,
+  .ken-burns,
+  .shimmer::after,
+  .reveal {
+    animation: none !important;
+  }
+  .dust {
+    display: none;
+  }
+  .holo {
+    transform: none !important;
+  }
+}
