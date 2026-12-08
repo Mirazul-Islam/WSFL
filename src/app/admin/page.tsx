@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AdminHeader, Panel } from "@/components/staff-shell";
+import { ActionForm, Submit } from "@/components/forms";
+import { importOfficialSchedule } from "@/app/admin/actions";
 import { TeamBadge } from "@/components/team-badge";
 import { db } from "@/db";
 import { LEAGUE } from "@/lib/league";
@@ -11,8 +13,9 @@ export default async function AdminDashboard() {
   if (!season)
     return (
       <div>
-        <AdminHeader title="Welcome" sub="Create your first season to get started." />
-        <Link href="/admin/season?new=1" className="btn-gold">Create season</Link>
+        <AdminHeader title="Welcome" sub="Load the official schedule, or create your own season." />
+        <ImportScheduleCard />
+        <Link href="/admin/season?new=1" className="btn-ghost mt-4">Create a season by hand</Link>
       </div>
     );
   const [teamList, matchList, refs] = await Promise.all([
@@ -34,6 +37,8 @@ export default async function AdminDashboard() {
         <Link href="/admin/matches/new" className="btn-gold">+ New match</Link>
         <Link href="/admin/teams/new" className="btn-ghost">+ New team</Link>
       </AdminHeader>
+
+      {matchList.length === 0 && <ImportScheduleCard />}
 
       {live.length > 0 && (
         <div className="card flex flex-wrap items-center gap-4 border-live/40 bg-live/5 p-4">
@@ -106,5 +111,21 @@ function Kpi({ label, value, sub, href, warn }: { label: string; value: React.Re
       <p className="display mt-2 text-4xl">{value}</p>
       <p className={`mt-1 text-xs ${warn ? "text-amber-300" : "text-muted"}`}>{sub}</p>
     </Link>
+  );
+}
+
+function ImportScheduleCard() {
+  return (
+    <div className="card flex flex-wrap items-center justify-between gap-4 border-gold/40 bg-gold/5 p-5">
+      <div className="max-w-2xl">
+        <p className="font-semibold">No matches yet — load the official 13th Annual Tournament schedule</p>
+        <p className="mt-1 text-sm text-muted">
+          Adds the 10 teams (Groups A and B) and all 28 matches, 8 Dec 2026 – 3 Feb 2027. Safe to run again: nothing is duplicated.
+        </p>
+      </div>
+      <ActionForm action={importOfficialSchedule} confirm="Import the official Winter 2026 teams and schedule?">
+        <Submit pendingText="Importing…">Load official schedule</Submit>
+      </ActionForm>
+    </div>
   );
 }
