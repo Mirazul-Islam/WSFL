@@ -41,7 +41,7 @@ export default async function AdminWaivers({ searchParams }: { searchParams: Pro
             <section key={t.id} className="card">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
                 <Link href={`/admin/teams/${t.id}`} className="flex items-center gap-2 font-semibold hover:text-gold"><TeamBadge team={t} size={22} />{t.name}</Link>
-                <CopyButton text={`${siteUrl()}/waiver/${t.waiverToken}`} label="Copy team link" />
+                <CopyButton text={`${siteUrl()}/captain/${t.captainToken}`} label="Copy captain link" />
               </div>
               <ul className="divide-y divide-line">
                 {ps.map((p) => (

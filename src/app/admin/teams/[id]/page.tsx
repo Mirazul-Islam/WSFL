@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { teams } from "@/db/schema";
-import { bulkAddPlayers, deletePlayer, deleteTeam, rotateTeamWaiverLink } from "@/app/admin/actions";
+import { bulkAddPlayers, deletePlayer, deleteTeam, rotateCaptainLink } from "@/app/admin/actions";
 import { PlayerForm, TeamForm } from "@/components/admin-forms";
 import { Avatar } from "@/components/avatar";
-import { CopyButton, ShareWhatsApp } from "@/components/copy-button";
+import { CopyButton } from "@/components/copy-button";
 import { ActionButton, ActionForm, Submit } from "@/components/forms";
 import { AdminHeader, Panel } from "@/components/staff-shell";
 import { TeamBadge } from "@/components/team-badge";
@@ -24,7 +24,9 @@ export default async function AdminTeam({ params }: { params: Promise<{ id: stri
   const teamLink = `${siteUrl()}/waiver/${team.waiverToken}`;
   const signed = roster.filter((p) => p.waiver).length;
   const due = LEAGUE.fees.team + Math.max(0, roster.length - LEAGUE.fees.playersIncluded) * LEAGUE.fees.extraPlayer;
-  const shareText = `${team.name} — please sign your Wise SFL player waiver before your first match: ${teamLink}`;
+  const captainLink = `${siteUrl()}/captain/${team.captainToken}`;
+  const captainText = `Hi${team.captainName ? ` ${team.captainName.split(" ")[0]}` : ""}! This is your private Wise SFL captain page for ${team.name}. Add your players there, then send each one their personal waiver link (one tap). Keep this link to yourself: ${captainLink}`;
+  const captainWa = team.contactPhone ? team.contactPhone.replace(/\D/g, "").replace(/^(\d{10})$/, "1$1") : "";
 
   return (
     <div className="space-y-6">
@@ -36,20 +38,25 @@ export default async function AdminTeam({ params }: { params: Promise<{ id: stri
       </AdminHeader>
 
       <Panel
-        title="Team waiver link"
+        title="Captain link"
         actions={
           <div className="flex flex-wrap gap-2">
-            <CopyButton text={teamLink} />
-            <ShareWhatsApp text={shareText} />
-            <ActionButton action={rotateTeamWaiverLink.bind(null, team.id)} confirm="Reset the link? The old link will stop working." className="btn-sm">Reset link</ActionButton>
+            <CopyButton text={captainLink} />
+            <a className="btn-ghost btn-sm" target="_blank" rel="noreferrer" href={`https://wa.me/${captainWa}?text=${encodeURIComponent(captainText)}`}>
+              WhatsApp{team.captainName ? ` ${team.captainName.split(" ")[0]}` : " captain"}
+            </a>
+            <ActionButton action={rotateCaptainLink.bind(null, team.id)} confirm="Reset the captain link? The old link stops working straight away." className="btn-sm">Reset link</ActionButton>
           </div>
         }
       >
         <p className="text-sm text-muted">
-          Share this one link in the team group chat. Each player taps their name, fills in their details and signs. Every player also has a
-          personal link below.
+          Send this private link to the captain only. They add their players there, and each player gets a personal waiver link that the captain sends with one tap
+          (WhatsApp, text or copy). Signed players show up here automatically. If the link gets shared around, reset it.
         </p>
-        <code className="mt-3 block truncate rounded-lg bg-surface-2 px-3 py-2 text-xs text-gold-2">{teamLink}</code>
+        <code className="mt-3 block truncate rounded-lg bg-surface-2 px-3 py-2 text-xs text-gold-2">{captainLink}</code>
+        <p className="mt-3 text-xs text-subtle">
+          Read-only team progress page (who has signed, no signing links): <CopyButton text={teamLink} label="copy" className="font-semibold text-gold hover:text-gold-2" />
+        </p>
       </Panel>
 
       <Panel title={`Roster (${roster.length})`}>

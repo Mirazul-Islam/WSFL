@@ -58,6 +58,8 @@ export const teams = pgTable(
     contactPhone: text("contact_phone"),
     amountPaid: integer("amount_paid").notNull().default(0), // whole dollars
     waiverToken: text("waiver_token").notNull().unique(),
+    /** Private link for the captain to manage the roster and send players their personal waiver links. */
+    captainToken: text("captain_token").notNull().unique(),
     notes: text("notes"),
     createdAt: createdAt(),
   },
@@ -100,6 +102,7 @@ export const waivers = pgTable(
     phone: text("phone"),
     emergencyName: text("emergency_name").notNull(),
     emergencyPhone: text("emergency_phone").notNull(),
+    emergencyRelation: text("emergency_relation"),
     medicalNotes: text("medical_notes"),
     isMinor: boolean("is_minor").notNull().default(false),
     guardianName: text("guardian_name"),

@@ -1,7 +1,7 @@
 import type { Waiver } from "@/db/schema";
 import { LEAGUE } from "@/lib/league";
 import { formatFull } from "@/lib/time";
-import { MINOR_CLAUSE, WAIVER_SECTIONS, WAIVER_TITLE } from "@/lib/waiver";
+import { MINOR_CLAUSE, PHOTO_CONSENT, WAIVER_TITLE, sectionsFor } from "@/lib/waiver";
 
 /** Printable record of a signed waiver. */
 export function WaiverDocument({ waiver: w, teamName }: { waiver: Waiver; teamName: string }) {
@@ -19,18 +19,24 @@ export function WaiverDocument({ waiver: w, teamName }: { waiver: Waiver; teamNa
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-zinc-200 py-6 text-sm">
         {[
           ["Participant", w.fullName], ["Team", teamName], ["Date of birth", w.dateOfBirth], ["Email", w.email ?? "—"], ["Phone", w.phone ?? "—"],
-          ["Emergency contact", `${w.emergencyName} · ${w.emergencyPhone}`], ["Medical notes", w.medicalNotes || "None disclosed"], ["Media consent", w.mediaConsent ? "Yes" : "No"],
+          ["Emergency contact", `${w.emergencyName}${w.emergencyRelation ? ` (${w.emergencyRelation})` : ""} · ${w.emergencyPhone}`], ["Medical notes", w.medicalNotes || "None disclosed"], ["Photo & video consent", w.mediaConsent ? "Yes" : "No"],
         ].map(([k, v]) => (
           <div key={k}><dt className="text-xs uppercase tracking-wider text-zinc-500">{k}</dt><dd className="font-medium">{v}</dd></div>
         ))}
       </dl>
       <div className="space-y-4 py-6 text-[13px] leading-relaxed text-zinc-700">
-        {WAIVER_SECTIONS.map((s) => (
+        {sectionsFor(w.version).map((s) => (
           <section key={s.id}>
             <h2 className="font-bold text-zinc-900">{s.title}</h2>
             {s.body.map((b, i) => <p key={i} className="mt-1">{b}</p>)}
           </section>
         ))}
+        {w.version !== "2026.1" && (
+          <section>
+            <h2 className="font-bold text-zinc-900">Photo &amp; video (optional)</h2>
+            <p className="mt-1">{w.mediaConsent ? "☑ " : "☐ "}{PHOTO_CONSENT}</p>
+          </section>
+        )}
         {w.isMinor && <p className="font-semibold">{MINOR_CLAUSE}</p>}
       </div>
       <footer className="grid gap-6 border-t border-zinc-200 pt-6 sm:grid-cols-2">

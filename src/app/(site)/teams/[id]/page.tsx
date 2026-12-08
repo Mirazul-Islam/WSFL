@@ -116,7 +116,7 @@ export default async function TeamPage({ params }: Params) {
           </div>
           {players.length > have && (
             <p className="max-w-sm text-sm text-muted">
-              {players.length - have} sticker{players.length - have === 1 ? "" : "s"} still to print. A player&apos;s sticker prints once they sign their waiver; ask your captain for the team link.
+              {players.length - have} sticker{players.length - have === 1 ? "" : "s"} still to print. A player&apos;s sticker prints once they sign their waiver; ask your captain to send you your personal waiver link.
             </p>
           )}
         </div>

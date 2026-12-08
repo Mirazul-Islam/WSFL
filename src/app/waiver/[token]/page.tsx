@@ -29,7 +29,7 @@ export default async function WaiverPage({ params, searchParams }: { params: Pro
           <div className="mx-auto grid size-16 place-items-center rounded-full bg-win/15 text-3xl text-green-400">✓</div>
           <h1 className="display mt-6 text-4xl">{signed ? "You're all set!" : "Already signed"}</h1>
           <p className="mt-3 text-muted">
-            {player.waiver.fullName} signed the {player.team.name} waiver on {formatFull(player.waiver.signedAt)}.
+            {player.waiver.fullName} signed the {player.team.name} waiver on {formatFull(player.waiver.signedAt).replace(/\.$/, "")}.
           </p>
           <p className="mt-1 text-sm text-subtle">See you on the pitch. Shin pads are mandatory!</p>
           <Link href="/" className="btn-gold mt-8">Go to Wise SFL</Link>
@@ -37,7 +37,17 @@ export default async function WaiverPage({ params, searchParams }: { params: Pro
       );
     }
     return (
-      <Intro title={`${player.firstName}, sign your waiver`} sub={<span className="flex items-center gap-2"><TeamBadge team={player.team} size={18} />{player.team.name}</span>}>
+      <Intro
+        note={player.team.captainName && !player.isCaptain ? `Your captain ${player.team.captainName} added you to the team.` : undefined}
+        title={`${player.firstName}, sign your waiver`}
+        sub={
+          <span className="flex flex-wrap items-center gap-2">
+            <TeamBadge team={player.team} size={18} />
+            {player.team.name}
+            {player.jerseyNumber != null && <span className="text-subtle">· #{player.jerseyNumber}</span>}
+          </span>
+        }
+      >
         <WaiverForm
           token={token}
           defaults={{ name: `${player.firstName} ${player.lastName}`, dob: player.dateOfBirth ?? "", email: player.email ?? "", phone: player.phone ?? "" }}
@@ -62,33 +72,30 @@ export default async function WaiverPage({ params, searchParams }: { params: Pro
           <p className="text-sm text-muted">{done} of {team.players.length} signed</p>
         </div>
       </div>
-      <p className="mb-4 text-muted">Tap your name to sign. Every player must sign before their first match.</p>
+      <p className="mb-4 text-muted">
+        Every player signs from their <strong className="text-fg">own personal link</strong>, sent by the captain. Can&apos;t find yours? Ask your captain to resend it.
+      </p>
       <div className="card divide-y divide-line">
-        {team.players.map((p) =>
-          p.waiver ? (
-            <div key={p.id} className="flex items-center justify-between px-5 py-4 text-muted">
-              <span>{p.firstName} {p.lastName}</span><span className="pill bg-win/10 text-green-400">Signed ✓</span>
-            </div>
-          ) : (
-            <Link key={p.id} href={`/waiver/${p.waiverToken}`} className="flex items-center justify-between px-5 py-4 font-semibold hover:bg-surface-2">
-              <span>{p.firstName} {p.lastName}</span><span className="text-sm text-gold">Sign →</span>
-            </Link>
-          ),
-        )}
+        {team.players.map((p) => (
+          <div key={p.id} className="flex items-center justify-between px-5 py-4">
+            <span className={p.waiver ? "text-muted" : "font-semibold"}>{p.firstName} {p.lastName}</span>
+            {p.waiver ? <span className="pill bg-win/10 text-green-400">Signed ✓</span> : <span className="pill bg-amber-500/15 text-amber-300">Waiting</span>}
+          </div>
+        ))}
         {team.players.length === 0 && <p className="px-5 py-8 text-center text-muted">No players registered yet.</p>}
       </div>
-      <p className="mt-6 text-sm text-subtle">Not on the list? Ask your captain to contact the league on WhatsApp ({LEAGUE.whatsapp}).</p>
+      <p className="mt-6 text-sm text-subtle">Not on the list? Ask your captain to add you, or message the league on WhatsApp ({LEAGUE.whatsapp}).</p>
     </div>
   );
 }
 
-function Intro({ title, sub, children }: { title: string; sub: React.ReactNode; children: React.ReactNode }) {
+function Intro({ title, sub, note, children }: { title: string; sub: React.ReactNode; note?: string; children: React.ReactNode }) {
   return (
     <div>
       <p className="eyebrow">{WAIVER_TITLE}</p>
       <h1 className="display mt-3 text-4xl sm:text-5xl">{title}</h1>
       <div className="mt-2 text-muted">{sub}</div>
-      <p className="mt-4 text-sm text-muted">Takes about 2 minutes. Fill in your details, read each section, and sign with your finger.</p>
+      <p className="mt-4 text-sm text-muted">{note ? `${note} ` : ""}Takes about 2 minutes. Fill in your details, read each section, and sign with your finger.</p>
       <div className="mt-8">{children}</div>
     </div>
   );

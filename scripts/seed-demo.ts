@@ -83,7 +83,7 @@ async function main() {
 
   const teamRows = await db
     .insert(teams)
-    .values(TEAMS.map(([name, short, c1, c2], i) => ({ seasonId: season.id, groupId: i < 4 ? gA.id : gB.id, name, shortName: short, primaryColor: c1, secondaryColor: c2, amountPaid: i % 3 ? 800 : 400, waiverToken: tok() })))
+    .values(TEAMS.map(([name, short, c1, c2], i) => ({ seasonId: season.id, groupId: i < 4 ? gA.id : gB.id, name, shortName: short, primaryColor: c1, secondaryColor: c2, amountPaid: i % 3 ? 800 : 400, waiverToken: tok(), captainToken: tok() })))
     .returning();
 
   const playerRows: (typeof players.$inferSelect)[] = [];

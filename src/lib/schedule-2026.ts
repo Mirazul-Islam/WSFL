@@ -97,7 +97,7 @@ export async function importWinter2026() {
     } else {
       const [row] = await db
         .insert(teams)
-        .values({ seasonId: season.id, groupId: groupIds[t.group], name: t.name, shortName: t.short, primaryColor: t.c1, secondaryColor: t.c2, waiverToken: token() })
+        .values({ seasonId: season.id, groupId: groupIds[t.group], name: t.name, shortName: t.short, primaryColor: t.c1, secondaryColor: t.c2, waiverToken: token(), captainToken: token() })
         .returning();
       teamIds[t.name] = row.id;
       teamsCreated++;

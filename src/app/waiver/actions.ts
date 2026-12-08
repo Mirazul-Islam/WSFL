@@ -28,6 +28,8 @@ export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionR
   const dateOfBirth = str(fd, "dateOfBirth");
   const emergencyName = str(fd, "emergencyName");
   const emergencyPhone = str(fd, "emergencyPhone");
+  const emergencyRelation = optStr(fd, "emergencyRelation");
+  const photo = str(fd, "photo");
   const signature = str(fd, "signature");
 
   if (fullName.split(/\s+/).length < 2) return { error: "Please type your full legal name (first and last)." };
@@ -35,7 +37,10 @@ export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionR
   const age = ageOn(dateOfBirth);
   if (age < 8 || age > 90) return { error: "Please check your date of birth." };
   if (!emergencyName || !emergencyPhone) return { error: "An emergency contact name and phone number are required." };
+  if (emergencyPhone.replace(/\D/g, "").length < 10) return { error: "Please enter the emergency contact's full phone number (with area code)." };
+  if (emergencyName.toLowerCase() === fullName.toLowerCase()) return { error: "Your emergency contact must be someone other than you." };
   for (const s of WAIVER_SECTIONS) if (!bool(fd, `agree_${s.id}`)) return { error: `Please read and tick "${s.title}".` };
+  if (photo !== "yes" && photo !== "no") return { error: "Please choose yes or no for photos and video." };
   if (!validSignature(signature)) return { error: "Please draw your signature in the box." };
 
   const isMinor = age < MAJORITY;
@@ -59,12 +64,13 @@ export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionR
     phone: optStr(fd, "phone"),
     emergencyName,
     emergencyPhone,
+    emergencyRelation,
     medicalNotes: optStr(fd, "medicalNotes"),
     isMinor,
     guardianName: isMinor ? guardianName : null,
     guardianSignature: isMinor ? guardianSignature : null,
     signature,
-    mediaConsent: true,
+    mediaConsent: photo === "yes",
     ipAddress: ip,
     userAgent: h.get("user-agent")?.slice(0, 300) ?? null,
   });

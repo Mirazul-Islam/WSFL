@@ -5,13 +5,14 @@
  * IMPORTANT: this is a template drafted from the league handbook. Have it reviewed by a lawyer licensed
  * in Nova Scotia before relying on it.
  */
-export const WAIVER_VERSION = "2026.1";
+export const WAIVER_VERSION = "2026.2";
 
 export const WAIVER_TITLE = "Release of Liability, Waiver of Claims, Assumption of Risk & Code of Conduct Agreement";
 
 export type WaiverSection = { id: string; title: string; body: string[] };
 
-export const WAIVER_SECTIONS: WaiverSection[] = [
+/** Version 2026.1: kept word-for-word so waivers signed on it still print the text that was agreed to. */
+const SECTIONS_2026_1: WaiverSection[] = [
   {
     id: "risk",
     title: "1. Assumption of risk",
@@ -64,6 +65,52 @@ export const WAIVER_SECTIONS: WaiverSection[] = [
     ],
   },
 ];
+
+const [risk, release, medical, conduct, , general] = SECTIONS_2026_1;
+
+/** Current version. 2026.2: live scores replace streaming, photo/video consent becomes a choice, privacy section added. */
+export const WAIVER_SECTIONS: WaiverSection[] = [
+  risk,
+  release,
+  {
+    ...medical,
+    body: [
+      ...medical.body,
+      "If I hit my head or show any sign of a concussion (headache, dizziness, confusion, nausea, blurred vision), I will stop playing and will not return to play that day.",
+    ],
+  },
+  {
+    ...conduct,
+    body: [
+      ...conduct.body,
+      "I will play only for the team that registered me, under my own name, and I will not let anyone else play using my registration.",
+    ],
+  },
+  {
+    id: "records",
+    title: "5. League records & live scores",
+    body: [
+      "I understand that my name, team, shirt number, goals, cards, suspensions and statistics are recorded by the referees and published on the Wise SFL website (including live match scores) and in league posts on social media. This is part of running the league.",
+    ],
+  },
+  {
+    id: "privacy",
+    title: "6. Privacy",
+    body: [
+      "My date of birth, contact details, emergency contact and any medical information I give are kept private. They are seen only by the league organizers and used only to run the league and to help me in an emergency. They are never published, sold or shared with anyone else, except with emergency services or where the law requires it.",
+    ],
+  },
+  { ...general, title: "7. General" },
+];
+
+const SECTIONS_BY_VERSION: Record<string, WaiverSection[]> = { "2026.1": SECTIONS_2026_1, [WAIVER_VERSION]: WAIVER_SECTIONS };
+
+/** The exact sections a signed waiver agreed to. */
+export const sectionsFor = (version: string) => SECTIONS_BY_VERSION[version] ?? WAIVER_SECTIONS;
+
+/** Optional: players can say no and still play. Saved as waivers.media_consent. */
+export const PHOTO_CONSENT =
+  "I agree that photos and video clips of me taken at Wise SFL matches can be posted on the Wise SFL website and social media (Instagram, Facebook, TikTok) to promote the league, without payment.";
 
 export const MINOR_CLAUSE =
   "PARENT / GUARDIAN CONSENT: I am the parent or legal guardian of the participant named above, who is under 19 years of age (the age of majority in Nova Scotia). I have read this agreement, consent to the participant's involvement in the Activities, agree to its terms on the participant's behalf and on my own behalf, and accept the risks described.";

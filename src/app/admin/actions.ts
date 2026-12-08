@@ -109,7 +109,7 @@ export async function saveTeam(_: ActionResult, fd: FormData): Promise<ActionRes
   }
   const seasonId = optInt(fd, "seasonId");
   if (!seasonId) return { error: "No active season. Create one first." };
-  const [t] = await db.insert(teams).values({ ...values, seasonId, waiverToken: token() }).returning();
+  const [t] = await db.insert(teams).values({ ...values, seasonId, waiverToken: token(), captainToken: token() }).returning();
   await audit(me.id, "team.create", { id: t.id, name });
   refresh();
   redirect(`/admin/teams/${t.id}`);
@@ -128,6 +128,13 @@ export async function rotateTeamWaiverLink(id: number) {
   const me = await requireAdmin();
   await db.update(teams).set({ waiverToken: token() }).where(eq(teams.id, id));
   await audit(me.id, "team.waiver_link_reset", { id });
+  refresh();
+}
+
+export async function rotateCaptainLink(id: number) {
+  const me = await requireAdmin();
+  await db.update(teams).set({ captainToken: token() }).where(eq(teams.id, id));
+  await audit(me.id, "team.captain_link_reset", { id });
   refresh();
 }
 
