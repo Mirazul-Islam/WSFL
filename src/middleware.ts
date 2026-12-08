@@ -9,13 +9,10 @@ export async function middleware(req: NextRequest) {
   login.searchParams.set("next", pathname);
 
   if (!s) return NextResponse.redirect(login);
-  if (pathname.startsWith("/admin") && s.role !== "admin") {
-    return NextResponse.redirect(new URL(s.role === "referee" ? "/referee" : "/", req.url));
-  }
-  if (pathname.startsWith("/referee") && !["admin", "referee"].includes(s.role)) {
-    return NextResponse.redirect(new URL("/", req.url));
-  }
+  const home = s.role === "referee" ? "/referee" : s.role === "team" ? "/my-team" : "/";
+  if (pathname.startsWith("/admin") && s.role !== "admin") return NextResponse.redirect(new URL(home, req.url));
+  if (pathname.startsWith("/referee") && !["admin", "referee"].includes(s.role)) return NextResponse.redirect(new URL(home, req.url));
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/admin/:path*", "/referee/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/referee/:path*", "/my-team"] };

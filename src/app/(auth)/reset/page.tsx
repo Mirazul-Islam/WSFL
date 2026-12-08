@@ -10,7 +10,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
   const u = await checkResetToken(t);
   return (
     <div className="card p-7 sm:p-9">
-      <p className="eyebrow">Staff account</p>
+      <p className="eyebrow">Wise SFL account</p>
       <h1 className="display mt-2 text-4xl">{u ? `Hi ${u.name.split(" ")[0]}` : "Link expired"}</h1>
       {u ? (
         <ActionForm action={resetPassword} className="mt-6 space-y-4">

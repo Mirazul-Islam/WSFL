@@ -73,8 +73,25 @@ export function passwordResetMail(to: string, name: string, url: string): Mail {
     to,
     subject: "Reset your Wise SFL password",
     heading: "Reset your password",
-    lines: [`Hi ${first(name)}, someone (hopefully you) asked to reset the password for your Wise SFL staff account.`, "The link works for 1 hour and only once."],
+    lines: [`Hi ${first(name)}, someone (hopefully you) asked to reset the password for your Wise SFL account.`, "The link works for 1 hour and only once."],
     cta: { label: "Choose a new password", url },
     footnote: "Didn't ask for this? Ignore this email; your password stays the same.",
+  };
+}
+
+/** A captain's new login. The password is temporary: they can change it with "Forgot password". */
+export function captainLoginMail(team: Pick<Team, "name" | "captainName" | "captainToken">, email: string, password: string): Mail {
+  return {
+    to: email,
+    subject: `Your Wise SFL captain login · ${team.name}`,
+    heading: `Welcome, captain${team.captainName ? ` ${first(team.captainName)}` : ""}!`,
+    lines: [
+      `Your login for ${team.name} is ready. From your team page you can add your players, send each of them their waiver link, set your lineup and see your fixtures.`,
+      `• Email: ${email}`,
+      `• Password: ${password}`,
+      `Log in at ${siteUrl()}/login. Want your own password? Use "Forgot your password?" on the login page.`,
+    ],
+    cta: { label: "Log in", url: `${siteUrl()}/login` },
+    footnote: "Keep these details to yourself: anyone with them can change your roster.",
   };
 }

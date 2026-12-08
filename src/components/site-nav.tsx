@@ -59,7 +59,7 @@ export function MobileNav() {
               </Link>
             ))}
             <Link href="/login" className="mt-2 rounded-xl px-4 py-3 text-sm text-muted hover:bg-surface-2">
-              Staff login →
+              Log in (captains & staff) →
             </Link>
           </nav>
         </div>

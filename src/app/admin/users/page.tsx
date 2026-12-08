@@ -13,7 +13,7 @@ export const metadata = { title: "Staff accounts" };
 const ROLE_INFO = {
   admin: "Super access: everything, including staff accounts.",
   referee: "Live scoring: start/stop matches, goals, cards, reports.",
-  team: "Team manager (coming soon): will manage their own roster.",
+  team: "Captain: manages their own team's roster, waivers and lineup. Create them in bulk on Teams & players.",
 };
 
 export default async function Users() {
@@ -25,7 +25,7 @@ export default async function Users() {
       <AdminHeader title="Staff accounts" sub="Admins have super access. Referees can only run matches." />
       <div className="grid gap-3 sm:grid-cols-3">
         {Object.entries(ROLE_INFO).map(([r, d]) => (
-          <div key={r} className="card p-4"><p className="font-semibold capitalize text-gold">{r === "team" ? "Team manager" : r}</p><p className="mt-1 text-xs text-muted">{d}</p></div>
+          <div key={r} className="card p-4"><p className="font-semibold capitalize text-gold">{r === "team" ? "Captain" : r}</p><p className="mt-1 text-xs text-muted">{d}</p></div>
         ))}
       </div>
       <Panel title="Add an account">
@@ -40,7 +40,7 @@ export default async function Users() {
                 <span className="block font-semibold">{u.name}</span>
                 <span className="text-xs text-muted">{u.email}{u.lastLoginAt ? ` · last login ${formatFull(u.lastLoginAt)}` : " · never logged in"}</span>
               </span>
-              <span className={`pill ${u.role === "admin" ? "bg-gold/15 text-gold" : "bg-surface-3 text-muted"}`}>{u.role}</span>
+              <span className={`pill ${u.role === "admin" ? "bg-gold/15 text-gold" : "bg-surface-3 text-muted"}`}>{u.role === "team" ? "captain" : u.role}</span>
               {!u.active && <span className="pill bg-loss/15 text-red-300">Disabled</span>}
               <span className="text-xs text-subtle group-open:hidden">Edit ▾</span>
             </summary>
@@ -64,10 +64,10 @@ function UserForm({ user, teams }: { user?: typeof users.$inferSelect; teams: { 
         <select className="input" name="role" defaultValue={user?.role ?? "referee"}>
           <option value="referee">Referee</option>
           <option value="admin">Admin (super access)</option>
-          <option value="team">Team manager (preview)</option>
+          <option value="team">Captain</option>
         </select>
       </Field>
-      <Field label="Team (team managers only)">
+      <Field label="Team (captains only)">
         <select className="input" name="teamId" defaultValue={user?.teamId ?? ""}>
           <option value="">—</option>
           {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

@@ -37,7 +37,7 @@ export function ActionForm({
     >
       {children}
       {state?.error && <p className="mt-3 rounded-lg border border-loss/30 bg-loss/10 px-3 py-2 text-sm text-red-300">{state.error}</p>}
-      {state?.ok && <p className="mt-3 rounded-lg border border-win/30 bg-win/10 px-3 py-2 text-sm text-green-300">{state.ok}</p>}
+      {state?.ok && <p className="mt-3 select-text whitespace-pre-line rounded-lg border border-win/30 bg-win/10 px-3 py-2 text-sm text-green-300">{state.ok}</p>}
     </form>
   );
 }

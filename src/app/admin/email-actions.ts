@@ -3,13 +3,14 @@
 import { eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { contactMessages, players, teams } from "@/db/schema";
-import { audit, requireAdmin } from "@/lib/auth";
+import { contactMessages, players, teams, users, type Team } from "@/db/schema";
+import { audit, hashPassword, requireAdmin } from "@/lib/auth";
 import { siteUrl } from "@/lib/league";
-import { leagueInbox, sendEach, sendMail, validEmail, type Mail } from "@/lib/mail";
+import { leagueInbox, mailReady, sendEach, sendMail, validEmail, type Mail } from "@/lib/mail";
 import { getActiveSeason } from "@/lib/queries";
 import { str, type ActionResult } from "@/lib/utils";
-import { captainLinkMail, waiverInviteMail } from "@/lib/mail-templates";
+import { captainLinkMail, captainLoginMail, waiverInviteMail } from "@/lib/mail-templates";
+import { randomInt } from "node:crypto";
 
 export type Audience = "captains" | "players" | "unsigned";
 
@@ -147,7 +148,10 @@ export async function importCaptainEmails(_: ActionResult, fd: FormData): Promis
   await audit(me.id, "teams.captain_emails_imported", { matched: matched.map((m) => m.team.name), unmatched });
 
   let sentNote = "";
-  if (fd.get("send") === "on") {
+  if (fd.get("logins") === "on") {
+    const r = await createLogins(matched.map((m) => ({ ...m.team, contactEmail: m.email })), fd.get("send") === "on");
+    sentNote = `\n\n${r}`;
+  } else if (fd.get("send") === "on") {
     const r = await sendEach(matched.map((m) => captainLinkMail({ ...m.team, contactEmail: m.email })));
     sentNote = r.error && !r.sent ? ` Emails not sent: ${r.error}` : ` Captain links emailed to ${r.sent}.${r.failed.length ? ` ${r.failed.length} failed.` : ""}`;
   }
@@ -160,4 +164,53 @@ export async function importCaptainEmails(_: ActionResult, fd: FormData): Promis
       (unmatched.length ? ` Couldn't match: ${unmatched.join("; ")}.` : "") +
       (missing.length ? ` Still no captain email: ${missing.join(", ")}.` : ""),
   };
+}
+
+const WORDS = ["goal", "pitch", "boots", "volley", "header", "corner", "keeper", "striker", "winger", "tackle", "derby", "trophy", "rocket", "panna", "nutmeg", "rabona", "chip", "curl", "bicycle", "captain", "eagle", "falcon", "lion", "tiger", "shadow", "storm", "thunder", "flash", "blaze", "comet"];
+/** Easy to read out over WhatsApp, hard to guess: word-word-1234. */
+const newPassword = () => `${WORDS[randomInt(WORDS.length)]}-${WORDS[randomInt(WORDS.length)]}-${randomInt(1000, 10000)}`;
+
+/** Create a captain (team) login for each team that has a captain email but no login yet. Returns a report with the passwords. */
+async function createLogins(teamRows: (Team & { season?: { name: string } | null })[], send: boolean) {
+  const lines: string[] = [];
+  const skipped: string[] = [];
+  let mailed = 0;
+  for (const t of teamRows) {
+    const email = t.contactEmail?.toLowerCase();
+    if (!validEmail(email)) continue;
+    const existingForTeam = await db.query.users.findFirst({ where: eq(users.teamId, t.id) });
+    if (existingForTeam) {
+      skipped.push(`${t.name} (already has a login: ${existingForTeam.email})`);
+      continue;
+    }
+    const clash = await db.query.users.findFirst({ where: eq(users.email, email) });
+    if (clash) {
+      skipped.push(`${t.name} (${email} is already used by another account)`);
+      continue;
+    }
+    const password = newPassword();
+    await db.insert(users).values({ name: t.captainName || `${t.name} captain`, email, role: "team", teamId: t.id, passwordHash: await hashPassword(password) });
+    lines.push(`${t.name} — ${email} — ${password}`);
+    if (send && "ok" in (await sendMail(captainLoginMail(t, email, password)))) mailed++;
+  }
+  await audit(null, "teams.captain_logins_created", { created: lines.length, skipped: skipped.length });
+  return [
+    lines.length ? `Captain logins created (copy these now, they won't be shown again):\n${lines.join("\n")}` : "No new logins were needed.",
+    send && lines.length ? `Login details emailed to ${mailed} of ${lines.length} captains.` : "",
+    skipped.length ? `Skipped: ${skipped.join("; ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+export async function createCaptainLogins(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const season = await getActiveSeason();
+  if (!season) return { error: "No active season." };
+  const teamList = await db.query.teams.findMany({ where: eq(teams.seasonId, season.id), with: { season: true } });
+  if (!teamList.some((t) => validEmail(t.contactEmail))) return { error: "No team has a captain email yet. Paste them above first." };
+  const report = await createLogins(teamList, fd.get("send") === "on" && mailReady());
+  await audit(me.id, "teams.captain_logins_requested", {});
+  revalidatePath("/admin", "layout");
+  return { ok: report };
 }

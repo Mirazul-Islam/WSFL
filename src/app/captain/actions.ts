@@ -3,7 +3,8 @@
 import { and, count, eq, inArray, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { matchEvents, players, teams, waivers } from "@/db/schema";
+import { lineups, matchEvents, matches, players, teams, waivers } from "@/db/schema";
+import { FORMATIONS, STARTERS } from "@/lib/formations";
 import { audit } from "@/lib/auth";
 import { LEAGUE } from "@/lib/league";
 import { sendEach, sendMail, validEmail } from "@/lib/mail";
@@ -293,4 +294,31 @@ export async function captainEmailAllUnsigned(
   return {
     ok: `Emailed ${r.sent} player${r.sent === 1 ? "" : "s"} their personal link.${noEmail ? ` ${noEmail} without an email: use WhatsApp for them.` : ""}`,
   };
+}
+
+export async function captainSaveLineup(
+  token: string,
+  input: { matchId: number; formation: string; starters: (number | null)[]; bench: number[] },
+): Promise<ActionResult> {
+  const team = await teamFor(token);
+  if (!team) return { error: "This captain link is no longer valid." };
+  const match = await db.query.matches.findFirst({ where: eq(matches.id, input.matchId) });
+  if (!match || (match.homeTeamId !== team.id && match.awayTeamId !== team.id)) return { error: "That match isn't one of yours." };
+  if (match.status === "finished") return { error: "That match is over. Pick an upcoming one." };
+  if (!(FORMATIONS as readonly string[]).includes(input.formation)) return { error: "Unknown formation." };
+  if (input.starters.length !== STARTERS) return { error: "A lineup has 8 places." };
+
+  const mine = new Set((await db.query.players.findMany({ where: eq(players.teamId, team.id), columns: { id: true } })).map((p) => p.id));
+  const starters = input.starters.map((id) => (id != null && mine.has(id) ? id : null));
+  const picked = starters.filter((x): x is number => x != null);
+  if (new Set(picked).size !== picked.length) return { error: "A player can only be in one place." };
+  const bench = [...new Set(input.bench)].filter((id) => mine.has(id) && !picked.includes(id));
+
+  await db
+    .insert(lineups)
+    .values({ matchId: match.id, teamId: team.id, formation: input.formation, starters, bench })
+    .onConflictDoUpdate({ target: [lineups.matchId, lineups.teamId], set: { formation: input.formation, starters, bench, updatedAt: new Date() } });
+  await audit(null, "captain.lineup_saved", { teamId: team.id, matchId: match.id, starters: picked.length, bench: bench.length });
+  revalidatePath("/", "layout");
+  return { ok: picked.length < STARTERS ? `Saved with ${STARTERS - picked.length} empty place${STARTERS - picked.length === 1 ? "" : "s"}.` : "Lineup saved." };
 }

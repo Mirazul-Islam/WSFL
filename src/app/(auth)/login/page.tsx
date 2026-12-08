@@ -7,19 +7,19 @@ import { ActionForm, Field, Submit } from "@/components/forms";
 import { getCurrentUser } from "@/lib/auth";
 import { login } from "../actions";
 
-export const metadata = { title: "Staff login" };
+export const metadata = { title: "Log in" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; denied?: string }> }) {
   const sp = await searchParams;
   const [{ n }] = await db.select({ n: count() }).from(users);
   if (n === 0) redirect("/setup");
   const me = await getCurrentUser();
-  if (me && !sp.denied) redirect(me.role === "admin" ? "/admin" : me.role === "referee" ? "/referee" : "/");
+  if (me && !sp.denied) redirect(me.role === "admin" ? "/admin" : me.role === "referee" ? "/referee" : me.role === "team" ? "/my-team" : "/");
 
   return (
     <div className="card p-7 sm:p-9">
-      <p className="eyebrow">Admins &amp; referees</p>
-      <h1 className="display mt-2 text-4xl">Staff login</h1>
+      <p className="eyebrow">Captains, referees &amp; admins</p>
+      <h1 className="display mt-2 text-4xl">Log in</h1>
       {sp.denied && <p className="mt-4 rounded-lg bg-loss/10 px-3 py-2 text-sm text-red-300">Your account doesn&apos;t have access to that page.</p>}
       <ActionForm action={login} className="mt-6 space-y-4">
         <input type="hidden" name="next" value={sp.next ?? ""} />

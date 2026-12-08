@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import type { Team } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { lineups, type Team } from "@/db/schema";
+import { LineupPitch } from "@/components/lineup-pitch";
 import { GoalFlash, ScoreBug } from "@/components/broadcast";
 import { CopyButton, ShareWhatsApp } from "@/components/copy-button";
 import { Countdown } from "@/components/countdown";
@@ -44,10 +47,12 @@ export default async function MatchPage({ params }: Params) {
 
   const live = m.status === "live" || m.status === "halftime";
   const played = !["scheduled", "postponed", "cancelled"].includes(m.status);
-  const [roster, tables] = await Promise.all([
+  const [roster, tables, lineupRows] = await Promise.all([
     getRosters([m.homeTeamId, m.awayTeamId].filter(Boolean) as number[]),
     getStandings(m.seasonId),
+    db.query.lineups.findMany({ where: eq(lineups.matchId, m.id) }),
   ]);
+  const lineupOf = (teamId: number | null) => lineupRows.find((l) => l.teamId === teamId);
   const homeColor = m.homeTeam?.primaryColor ?? "#3f3f46";
   const awayColor = m.awayTeam?.primaryColor ?? "#3f3f46";
   const stage = m.stage === "group" && m.group ? `Group ${m.group.name}` : STAGE_LABEL[m.stage];
@@ -189,6 +194,25 @@ export default async function MatchPage({ params }: Params) {
             <span className={cn("ml-1 text-xs font-bold", live ? "text-live" : "text-muted")}>{live ? <LiveClock {...clock} /> : "FT"}</span>
           </div>
         </ScoreBug>
+      )}
+
+      {lineupRows.length > 0 && (
+        <section className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
+          <h2 className="display mb-4 text-3xl">Lineups</h2>
+          <div className="grid grid-cols-2 gap-3 md:gap-6">
+            {(["home", "away"] as const).map((side) => {
+              const team = side === "home" ? m.homeTeam : m.awayTeam;
+              const l = lineupOf(team?.id ?? null);
+              return l ? (
+                <LineupPitch key={side} team={team} formation={l.formation} starters={l.starters} bench={l.bench} players={squads[side]} />
+              ) : (
+                <div key={side} className="card grid place-items-center p-6 text-center text-sm text-muted">
+                  {team?.name ?? "TBD"}: lineup not announced yet
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       <div className="mx-auto grid max-w-5xl gap-8 px-4 pb-6 pt-10 sm:px-6 md:grid-cols-[1.25fr_1fr]">

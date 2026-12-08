@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { boolean, index, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -187,6 +187,23 @@ export const deductions = pgTable("deductions", {
   createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });
+
+/** A captain's lineup for one match: 8 starting slots (GK first) in a formation, plus the bench. */
+export const lineups = pgTable(
+  "lineups",
+  {
+    id: serial("id").primaryKey(),
+    matchId: integer("match_id").notNull().references(() => matches.id, { onDelete: "cascade" }),
+    teamId: integer("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    formation: text("formation").notNull(),
+    /** Player id per slot, index 0 = goalkeeper; null = empty slot. */
+    starters: jsonb("starters").$type<(number | null)[]>().notNull(),
+    bench: jsonb("bench").$type<number[]>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("lineups_match_team_uq").on(t.matchId, t.teamId)],
+);
+export type Lineup = typeof lineups.$inferSelect;
 
 /** Messages from the public contact form. Kept even if the email notification fails. */
 export const contactMessages = pgTable("contact_messages", {

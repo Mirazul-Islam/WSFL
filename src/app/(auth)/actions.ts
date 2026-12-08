@@ -12,6 +12,8 @@ import { passwordResetMail } from "@/lib/mail-templates";
 import { checkResetToken, makeResetToken } from "@/lib/reset-token";
 import { str, type ActionResult } from "@/lib/utils";
 
+const homeFor = (role: string) => (role === "admin" ? "/admin" : role === "referee" ? "/referee" : role === "team" ? "/my-team" : "/");
+
 export async function login(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const email = str(fd, "email").toLowerCase();
   const password = str(fd, "password");
@@ -22,8 +24,7 @@ export async function login(_: ActionResult, fd: FormData): Promise<ActionResult
   }
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, u.id));
   await startSession(u);
-  const home = u.role === "admin" ? "/admin" : u.role === "referee" ? "/referee" : "/";
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : home);
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : homeFor(u.role));
 }
 
 export async function logout() {
@@ -60,7 +61,7 @@ export async function requestPasswordReset(_: ActionResult, fd: FormData): Promi
     await audit(u.id, "user.password_reset_requested", { email });
   }
   // Same answer either way, so nobody can test which emails have accounts.
-  return { ok: "If that email belongs to a staff account, a reset link is on its way. Check your inbox and spam folder." };
+  return { ok: "If that email has a Wise SFL login, a reset link is on its way. Check your inbox and spam folder." };
 }
 
 export async function resetPassword(_: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -72,5 +73,5 @@ export async function resetPassword(_: ActionResult, fd: FormData): Promise<Acti
   await db.update(users).set({ passwordHash: await hashPassword(password), lastLoginAt: new Date() }).where(eq(users.id, u.id));
   await audit(u.id, "user.password_reset", {});
   await startSession(u);
-  redirect(u.role === "admin" ? "/admin" : u.role === "referee" ? "/referee" : "/");
+  redirect(homeFor(u.role));
 }

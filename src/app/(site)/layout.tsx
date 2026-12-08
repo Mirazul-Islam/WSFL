@@ -69,7 +69,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <div className="border-t border-line">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-subtle sm:px-6">
             <span>© {new Date().getFullYear()} {LEAGUE.organizer}. All rights reserved.</span>
-            <Link href="/login" className="hover:text-fg">Staff login</Link>
+            <Link href="/login" className="hover:text-fg">Captain &amp; staff login</Link>
           </div>
         </div>
       </footer>

@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { importCaptainEmails } from "@/app/admin/email-actions";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { createCaptainLogins, importCaptainEmails } from "@/app/admin/email-actions";
 import { ActionForm, Submit } from "@/components/forms";
 import { AdminHeader, Panel } from "@/components/staff-shell";
-import { mailReady } from "@/lib/mail";
+import { mailReady, validEmail } from "@/lib/mail";
 import { TeamBadge } from "@/components/team-badge";
 import { getActiveSeason, getGroups, getRosters, getTeams } from "@/lib/queries";
 
@@ -13,6 +16,8 @@ export default async function AdminTeams() {
   if (!season) return <AdminHeader title="Teams" sub="Create a season first." />;
   const [teamList, groupList] = await Promise.all([getTeams(season.id), getGroups(season.id)]);
   const roster = await getRosters(teamList.map((t) => t.id));
+  const logins = await db.query.users.findMany({ where: eq(users.role, "team"), columns: { id: true, teamId: true, email: true, lastLoginAt: true } });
+  const ready = mailReady();
   return (
     <div>
       <AdminHeader title="Teams & players" sub={`${teamList.length} teams · ${roster.length} players`}>
@@ -45,18 +50,57 @@ export default async function AdminTeams() {
         <ActionForm action={importCaptainEmails} className="space-y-3">
           <p className="text-sm text-muted">
             Paste captain emails with their team names, one pair per line or the email with the team on the line below, straight from WhatsApp is fine. Team
-            names are matched loosely (&ldquo;Inter de hfx&rdquo; → Inter de Halifax). Each captain&apos;s page is their login: no passwords needed.
+            names are matched loosely (&ldquo;Inter de hfx&rdquo; → Inter de Halifax).
           </p>
           <textarea name="lines" rows={8} className="input font-mono text-xs" placeholder={"captain@gmail.com\nBora Bora\n\nShaheen FC, other@gmail.com"} required />
-          {mailReady() ? (
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" name="logins" defaultChecked className="size-4 accent-[#FFC21A]" /> Create a login (email + password) for each captain
+          </label>
+          {ready ? (
             <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" name="send" defaultChecked className="size-4 accent-[#FFC21A]" /> Email each captain their private captain link now
+              <input type="checkbox" name="send" defaultChecked className="size-4 accent-[#FFC21A]" /> Email each captain their login details now
             </label>
           ) : (
             <p className="text-xs text-amber-300">Gmail isn&apos;t connected yet, so emails are only saved. Send the links later from each team&apos;s page or once Gmail is set up.</p>
           )}
           <Submit pendingText="Saving…">Save captain emails</Submit>
         </ActionForm>
+      </Panel>
+
+      <Panel title="Captain logins" className="mt-6">
+        <p className="text-sm text-muted">
+          Captains log in at <span className="text-fg">/login</span> and land on their team page: roster, waiver links, lineup and fixtures. Passwords are shown once
+          when created; to reset one, use Staff accounts or tell the captain to use &ldquo;Forgot your password?&rdquo;.
+        </p>
+        <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
+          {teamList.map((t) => {
+            const l = logins.find((u) => u.teamId === t.id);
+            return (
+              <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
+                <TeamBadge team={t} size={22} />
+                <span className="min-w-0 flex-1 font-medium">{t.name}</span>
+                <span className="text-xs text-muted">{l?.email ?? t.contactEmail ?? "no captain email"}</span>
+                {l ? (
+                  <span className="pill bg-win/10 text-green-400">{l.lastLoginAt ? "Logged in ✓" : "Login ready"}</span>
+                ) : validEmail(t.contactEmail) ? (
+                  <span className="pill bg-amber-500/15 text-amber-300">No login yet</span>
+                ) : (
+                  <span className="pill bg-surface-3 text-muted">Needs email</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {teamList.some((t) => validEmail(t.contactEmail) && !logins.some((u) => u.teamId === t.id)) && (
+          <ActionForm action={createCaptainLogins} className="mt-4 flex flex-wrap items-center gap-4">
+            <Submit pendingText="Creating…">Create missing captain logins</Submit>
+            {ready && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="send" defaultChecked className="size-4 accent-[#FFC21A]" /> Email them their login
+              </label>
+            )}
+          </ActionForm>
+        )}
       </Panel>
     </div>
   );

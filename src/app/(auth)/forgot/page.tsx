@@ -7,9 +7,9 @@ export const metadata = { title: "Forgot password" };
 export default function ForgotPage() {
   return (
     <div className="card p-7 sm:p-9">
-      <p className="eyebrow">Admins &amp; referees</p>
+      <p className="eyebrow">Captains, referees &amp; admins</p>
       <h1 className="display mt-2 text-4xl">Forgot password</h1>
-      <p className="mt-2 text-sm text-muted">Enter your staff email and we&apos;ll send you a link to choose a new password.</p>
+      <p className="mt-2 text-sm text-muted">Enter the email you log in with and we&apos;ll send you a link to choose a new password.</p>
       <ActionForm action={requestPasswordReset} className="mt-6 space-y-4">
         <Field label="Email">
           <input className="input" type="email" name="email" autoComplete="email" required autoFocus />
