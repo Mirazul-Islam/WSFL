@@ -67,6 +67,14 @@ Open http://localhost:3000. With the demo data, sign in at `/login` as `admin@wi
 
 Don't run the demo seed against production.
 
+### Troubleshooting a deploy
+
+Open **`/api/health`** on your site. It lists which settings are missing (it never shows their values), whether the database is reachable, whether the tables exist, and whether an admin has been created.
+
+- **500 on every page**: usually no database is connected. Enable Netlify DB (or set `DATABASE_URL`), then redeploy.
+- **500 only on `/login` or `/admin`**: `AUTH_SECRET` is not set.
+- For the exact error, open your site in Netlify → **Logs → Functions → server handler**.
+
 ## Day-to-day workflow
 
 1. **Season**: check the dates, venue and how many teams per group qualify (`/admin/season`).
