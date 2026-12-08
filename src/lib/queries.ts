@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
 import { deductions, groups, matchEvents, matches, players, seasons, teams, type Match, type Team } from "@/db/schema";
+import { matchdayKey } from "@/lib/time";
 
 export const getActiveSeason = cache(async () => {
   return (
@@ -118,6 +119,89 @@ export const getStandings = cache(async (seasonId: number) => {
     tables.push({ group: { id: 0, seasonId, name: "League", sortOrder: 99 }, rows: computeStandings(ungrouped, matchList, dedList, rules) });
   }
   return tables;
+});
+
+// ------------------------------------------------------------------ the race (live table page)
+
+export type RaceRow = StandingRow & {
+  pos: number;
+  /** Position to animate from: before the latest matchday, or the official table while games are live. */
+  prevPos: number;
+  live: { matchId: number; score: string; opponent: string } | null;
+  /** Mathematically through (Q) or out (E), counting every remaining group and crossover game. */
+  tag: "Q" | "E" | null;
+  remaining: number;
+};
+
+const tableStage = (m: Pick<Match, "stage">) => m.stage === "group" || m.stage === "crossover";
+
+export const getRace = cache(async (seasonId: number) => {
+  const [season, groupList, teamList, matchList, dedList] = await Promise.all([
+    db.query.seasons.findFirst({ where: eq(seasons.id, seasonId) }),
+    getGroups(seasonId),
+    getTeams(seasonId),
+    getMatches(seasonId),
+    db.select({ teamId: deductions.teamId, points: deductions.points }).from(deductions).where(eq(deductions.seasonId, seasonId)),
+  ]);
+  const rules = { crossoverWin: season?.crossoverWinPoints ?? 1, crossoverDraw: season?.crossoverDrawPoints ?? 0 };
+  const qualifiers = season?.qualifiersPerGroup ?? 2;
+  const liveMatches = matchList.filter((m) => tableStage(m) && isLive(m) && m.homeTeamId && m.awayTeamId);
+  const asItStands = matchList.map((m) => (liveMatches.includes(m) ? { ...m, status: "finished" as const } : m));
+
+  // Baseline for the movement arrows / opening animation.
+  const results = matchList.filter((m) => tableStage(m) && m.status === "finished" && m.kickoffAt);
+  const lastDay = results.map((m) => matchdayKey(m.kickoffAt!)).sort().at(-1);
+  const baseline = liveMatches.length
+    ? matchList
+    : matchList.filter((m) => !(lastDay && m.status === "finished" && m.kickoffAt && matchdayKey(m.kickoffAt) === lastDay));
+
+  const sets: { id: number; name: string; teams: Team[] }[] = groupList.map((g) => ({ id: g.id, name: g.name, teams: teamList.filter((t) => t.groupId === g.id) }));
+  const ungrouped = teamList.filter((t) => !t.groupId);
+  if (ungrouped.length && (sets.length === 0 || ungrouped.length === teamList.length)) sets.push({ id: 0, name: "League", teams: ungrouped });
+
+  const tables = sets.map((g) => {
+    const now = computeStandings(g.teams, asItStands, dedList, rules);
+    const official = computeStandings(g.teams, matchList, dedList, rules);
+    const before = computeStandings(g.teams, baseline, dedList, rules);
+    const pending = matchList.filter((m) => tableStage(m) && !["finished", "cancelled"].includes(m.status));
+    const maxPts = new Map(
+      official.map((r) => [
+        r.team.id,
+        r.points + pending.filter((m) => m.homeTeamId === r.team.id || m.awayTeamId === r.team.id).reduce((n, m) => n + (m.stage === "crossover" ? rules.crossoverWin : 3), 0),
+      ]),
+    );
+    const rows: RaceRow[] = now.map((r, i) => {
+      const lm = liveMatches.find((m) => m.homeTeamId === r.team.id || m.awayTeamId === r.team.id);
+      const home = lm?.homeTeamId === r.team.id;
+      const opp = lm ? (home ? lm.awayTeam : lm.homeTeam) : null;
+      const off = official.find((o) => o.team.id === r.team.id)!;
+      const others = official.filter((o) => o.team.id !== r.team.id);
+      // Through: fewer than `qualifiers` rivals can still reach our points. Out: `qualifiers` rivals already beat our ceiling.
+      const through = g.id !== 0 && others.filter((o) => maxPts.get(o.team.id)! >= off.points).length < qualifiers;
+      const out = g.id !== 0 && others.filter((o) => o.points > maxPts.get(r.team.id)!).length >= qualifiers;
+      return {
+        ...r,
+        pos: i,
+        prevPos: Math.max(0, before.findIndex((b) => b.team.id === r.team.id)),
+        live: lm ? { matchId: lm.id, score: home ? `${lm.homeScore}–${lm.awayScore}` : `${lm.awayScore}–${lm.homeScore}`, opponent: opp?.shortName ?? "TBD" } : null,
+        tag: through ? "Q" : out ? "E" : null,
+        remaining: pending.filter((m) => m.homeTeamId === r.team.id || m.awayTeamId === r.team.id).length,
+      };
+    });
+    return { group: g, rows };
+  });
+
+  const tableMatches = matchList.filter(tableStage);
+  return {
+    tables,
+    qualifiers,
+    live: liveMatches.length > 0,
+    played: tableMatches.filter((m) => m.status === "finished").length,
+    total: tableMatches.filter((m) => m.status !== "cancelled").length,
+    lastDay: liveMatches.length ? null : lastDay ?? null,
+    semis: matchList.filter((m) => m.stage === "semi"),
+    final: matchList.find((m) => m.stage === "final"),
+  };
 });
 
 // ------------------------------------------------------------------ stats

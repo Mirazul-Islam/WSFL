@@ -1,34 +1,106 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/page-header";
-import { StandingsTable } from "@/components/standings-table";
-import { getActiveSeason, getStandings } from "@/lib/queries";
+import Link from "next/link";
+import { KnockoutBracket } from "@/components/home-sections";
+import { AutoRefresh } from "@/components/live";
+import { RaceTable } from "@/components/race-table";
+import { ShareImageButton } from "@/components/share-image-button";
+import { getActiveSeason, getRace } from "@/lib/queries";
+import { formatDay, localToUtc } from "@/lib/time";
 
-export const metadata: Metadata = { title: "Standings" };
+export const metadata: Metadata = { title: "Table", description: "Live group tables: the race for the Wise SFL semi-finals." };
 
 export default async function StandingsPage() {
   const season = await getActiveSeason();
-  const tables = season ? await getStandings(season.id) : [];
+  const race = season ? await getRace(season.id) : null;
+  const pct = race && race.total ? Math.round((race.played / race.total) * 100) : 0;
+  const winPts = season?.crossoverWinPoints ?? 1;
+
   return (
     <>
-      <PageHeader eyebrow={season ? `${season.name} · ${season.label}` : undefined} title="League table">
-        Group matches: 3 points for a win, 1 for a draw. Crossover matches against the other group: {season?.crossoverWinPoints ?? 1} point
-        {(season?.crossoverWinPoints ?? 1) === 1 ? "" : "s"} for a win. Points deductions for misconduct, lateness or no-shows are shown in red.
-      </PageHeader>
-      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6">
-        {tables.map((t) => (
-          <section key={t.group.id} className="card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <h2 className="display text-3xl">{t.group.id ? `Group ${t.group.name}` : t.group.name}</h2>
+      <AutoRefresh enabled={!!race?.live} seconds={15} />
+
+      {/* ───────── Hero ───────── */}
+      <section className="relative isolate overflow-hidden border-b border-line">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_130%,rgba(255,194,26,0.18),transparent_60%)]" />
+        <div className="hex-bg absolute inset-0 -z-10 opacity-60 [mask-image:radial-gradient(ellipse_at_50%_40%,black,transparent_75%)]" />
+        <div className="beam left-[25%] -z-10" aria-hidden />
+        <div className="beam beam-r left-[85%] -z-10" aria-hidden />
+        <div className="mx-auto max-w-5xl px-4 pb-10 pt-10 sm:px-6 md:pb-14 md:pt-14">
+          {race?.live ? (
+            <span className="inline-flex items-center gap-2 rounded-full border border-live/50 bg-live/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-live">
+              <span className="live-dot" /> Live table · as it stands
+            </span>
+          ) : (
+            <p className="eyebrow">{season ? `${season.name} · ${season.label}` : "Standings"}</p>
+          )}
+          <h1 className="display mt-4 text-[clamp(3rem,12vw,6rem)] leading-[0.9]">
+            The race for <span className="foil-text">the semis</span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-muted">
+            Top {race?.qualifiers ?? 2} in each group go through. Group games: 3 points for a win, 1 for a draw. Crossover games against the other group: {winPts} point
+            {winPts === 1 ? "" : "s"} for a win.
+          </p>
+
+          {race && race.total > 0 && (
+            <div className="mt-7 max-w-xl">
+              <div className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wider text-muted">
+                <span>
+                  <span className="font-display text-2xl text-fg">{race.played}</span> of {race.total} group games played
+                </span>
+                {race.lastDay && <span className="hidden sm:inline">Moves since {formatDay(localToUtc(race.lastDay, "12:00"))}</span>}
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full rounded-full bg-gradient-to-r from-gold-deep to-gold" style={{ width: `${pct}%` }} />
+              </div>
             </div>
-            <StandingsTable rows={t.rows} qualifiers={season?.qualifiersPerGroup ?? 2} />
+          )}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-5xl space-y-10 px-4 pt-10 sm:px-6">
+        {race?.tables.map((t) => (
+          <section key={t.group.id} className="card overflow-hidden pb-2">
+            <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-5 sm:px-5">
+              <h2 className="display text-3xl sm:text-4xl">{t.group.id ? <>Group <span className="text-gold">{t.group.name}</span></> : t.group.name}</h2>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-subtle">{t.rows.length} teams</span>
+            </div>
+            <RaceTable rows={t.rows} qualifiers={t.group.id ? race.qualifiers : 0} />
           </section>
         ))}
-        {tables.length === 0 && <div className="card py-16 text-center text-muted">The table will appear once groups are drawn.</div>}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
-          <span className="flex items-center gap-2"><span className="h-3 w-[3px] rounded bg-gold" /> Qualifies for semi-finals</span>
-          <span>Tie-breakers: points → goal difference → goals scored → wins</span>
-          <span>No-shows: 3–0 to the opponent and a 5-point deduction</span>
-        </div>
+
+        {(!race || race.tables.length === 0) && <div className="card py-16 text-center text-muted">The table will appear once groups are drawn.</div>}
+
+        {race && race.tables.length > 0 && (
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <ul className="grid gap-2 text-xs text-muted">
+              <li className="flex items-center gap-2">
+                <span className="h-3 w-1 rounded bg-gold" /> Semi-final spot · <span className="rounded bg-gold px-1 text-[9px] font-bold text-ink">Q</span> through, whatever happens
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-win">▲</span>
+                <span className="text-loss">▼</span> {race.live ? "Change against the official table while games are live" : "Places moved on the latest matchday"}
+              </li>
+              <li>Tie-breakers: points → goal difference → goals scored → wins</li>
+              <li>No-shows: 3–0 to the opponent and a 5-point deduction</li>
+            </ul>
+            <ShareImageButton src="/api/share/table?format=story" filename="wsfl-table.png" label="Share the table" className="btn-ghost btn-sm shrink-0" />
+          </div>
+        )}
+
+        {race && (race.semis.length > 0 || race.final) && (
+          <section>
+            <div className="mb-5 flex items-end justify-between gap-3">
+              <div>
+                <p className="eyebrow">After the groups</p>
+                <h2 className="display mt-1 text-4xl">Knockouts</h2>
+              </div>
+              <Link href="/matches" className="text-sm text-muted hover:text-fg">
+                All matches →
+              </Link>
+            </div>
+            <KnockoutBracket semis={race.semis} final={race.final} />
+          </section>
+        )}
       </div>
     </>
   );
