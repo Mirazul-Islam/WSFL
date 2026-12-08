@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { AdminHeader } from "@/components/staff-shell";
+import { importCaptainEmails } from "@/app/admin/email-actions";
+import { ActionForm, Submit } from "@/components/forms";
+import { AdminHeader, Panel } from "@/components/staff-shell";
+import { mailReady } from "@/lib/mail";
 import { TeamBadge } from "@/components/team-badge";
 import { getActiveSeason, getGroups, getRosters, getTeams } from "@/lib/queries";
 
@@ -37,6 +40,24 @@ export default async function AdminTeams() {
         })}
         {teamList.length === 0 && <p className="text-muted">No teams yet.</p>}
       </div>
+
+      <Panel title="Captain emails (paste a list)" className="mt-8">
+        <ActionForm action={importCaptainEmails} className="space-y-3">
+          <p className="text-sm text-muted">
+            Paste captain emails with their team names, one pair per line or the email with the team on the line below, straight from WhatsApp is fine. Team
+            names are matched loosely (&ldquo;Inter de hfx&rdquo; → Inter de Halifax). Each captain&apos;s page is their login: no passwords needed.
+          </p>
+          <textarea name="lines" rows={8} className="input font-mono text-xs" placeholder={"captain@gmail.com\nBora Bora\n\nShaheen FC, other@gmail.com"} required />
+          {mailReady() ? (
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" name="send" defaultChecked className="size-4 accent-[#FFC21A]" /> Email each captain their private captain link now
+            </label>
+          ) : (
+            <p className="text-xs text-amber-300">Gmail isn&apos;t connected yet, so emails are only saved. Send the links later from each team&apos;s page or once Gmail is set up.</p>
+          )}
+          <Submit pendingText="Saving…">Save captain emails</Submit>
+        </ActionForm>
+      </Panel>
     </div>
   );
 }

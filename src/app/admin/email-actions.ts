@@ -95,3 +95,69 @@ export async function deleteMessage(id: number) {
   await db.delete(contactMessages).where(eq(contactMessages.id, id));
   revalidatePath("/admin", "layout");
 }
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\bhfx\b/g, "halifax")
+    .replace(/\b(fc|f c|football club)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Paste "email + team" pairs in any common layout (same line, or the email with the team on the next line)
+ * to fill in each team's captain email; optionally email every captain their private link straight away.
+ */
+export async function importCaptainEmails(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const season = await getActiveSeason();
+  if (!season) return { error: "No active season." };
+  const teamList = await db.query.teams.findMany({ where: eq(teams.seasonId, season.id), with: { season: true } });
+
+  const pairs: { email: string; label: string }[] = [];
+  let pending: string | null = null;
+  for (const raw of str(fd, "lines").split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const found = line.match(/[^\s@,;<>()]+@[^\s@,;<>()]+\.[a-z]{2,}/i)?.[0];
+    const rest = found ? line.replace(found, " ").replace(/[,;:|–—-]+/g, " ").trim() : line;
+    if (found && norm(rest)) pairs.push({ email: found.toLowerCase(), label: rest });
+    else if (found) pending = found.toLowerCase();
+    else if (pending) {
+      pairs.push({ email: pending, label: line });
+      pending = null;
+    }
+  }
+  if (!pairs.length) return { error: "No email + team pairs found. Put each email next to (or right above) its team name." };
+
+  const matched: { team: (typeof teamList)[number]; email: string }[] = [];
+  const unmatched: string[] = [];
+  for (const p of pairs) {
+    const n = norm(p.label);
+    const team =
+      teamList.find((t) => norm(t.name) === n) ??
+      teamList.find((t) => norm(t.name).includes(n) || n.includes(norm(t.name))) ??
+      teamList.find((t) => norm(t.shortName) === n);
+    if (team && validEmail(p.email)) matched.push({ team, email: p.email });
+    else unmatched.push(`${p.label} (${p.email})`);
+  }
+  for (const m of matched) await db.update(teams).set({ contactEmail: m.email }).where(eq(teams.id, m.team.id));
+  await audit(me.id, "teams.captain_emails_imported", { matched: matched.map((m) => m.team.name), unmatched });
+
+  let sentNote = "";
+  if (fd.get("send") === "on") {
+    const r = await sendEach(matched.map((m) => captainLinkMail({ ...m.team, contactEmail: m.email })));
+    sentNote = r.error && !r.sent ? ` Emails not sent: ${r.error}` : ` Captain links emailed to ${r.sent}.${r.failed.length ? ` ${r.failed.length} failed.` : ""}`;
+  }
+  revalidatePath("/admin", "layout");
+  const missing = teamList.filter((t) => !matched.some((m) => m.team.id === t.id) && !validEmail(t.contactEmail)).map((t) => t.name);
+  return {
+    ok:
+      `Saved ${matched.length} captain email${matched.length === 1 ? "" : "s"}: ${matched.map((m) => m.team.name).join(", ")}.` +
+      sentNote +
+      (unmatched.length ? ` Couldn't match: ${unmatched.join("; ")}.` : "") +
+      (missing.length ? ` Still no captain email: ${missing.join(", ")}.` : ""),
+  };
+}
