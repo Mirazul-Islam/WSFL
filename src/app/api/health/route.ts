@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db, hasNetlifyDatabase } from "@/db";
 
 export const dynamic = "force-dynamic";
 
@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
  * Reports which settings are present (never their values) and whether the database is reachable and migrated.
  */
 export async function GET() {
-  const dbVar = process.env.NETLIFY_DB_URL
-    ? "NETLIFY_DB_URL"
+  const dbVar = hasNetlifyDatabase()
+    ? "Netlify Database"
     : process.env.DATABASE_URL
       ? "DATABASE_URL"
       : process.env.NETLIFY_DATABASE_URL
