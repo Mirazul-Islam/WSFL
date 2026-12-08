@@ -67,6 +67,7 @@ export default async function Home() {
           ? "Last night"
           : formatDay(localToUtc(focusKey, "12:00"));
   const firstUp = night.find((m) => m.status === "scheduled" && m.kickoffAt && m.kickoffAt.getTime() > now);
+  const heroIds = new Set(live.length ? live.map((m) => m.id) : next ? [next.id] : []);
   const later = upcoming.filter((m) => !night.includes(m)).slice(0, 4);
 
   const startsAt = season.startsOn ? localToUtc(season.startsOn, "20:00") : null;
@@ -103,43 +104,42 @@ export default async function Home() {
           ))}
         </div>
 
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.2fr_1fr]">
-          <div>
+        {/* Mobile order: headline → match card → buttons. Desktop: text on the left, card on the right. */}
+        <div className="mx-auto grid max-w-7xl gap-7 px-4 pb-10 pt-7 sm:px-6 sm:pt-12 md:pb-20 md:pt-20 lg:grid-cols-[1.2fr_1fr] lg:gap-x-14 lg:gap-y-8">
+          <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
             <span
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider ${
+              className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider sm:text-xs ${
                 status.tone === "live" ? "border-live/50 bg-live/10 text-live" : status.tone === "gold" ? "border-gold/40 bg-gold/10 text-gold" : "border-line text-muted"
               }`}
             >
-              {status.tone === "live" && <span className="live-dot" />}
-              {status.text}
+              {status.tone === "live" ? <span className="live-dot" /> : <span className="size-1.5 shrink-0 rounded-full bg-current" />}
+              <span className="truncate">{status.text}</span>
             </span>
-            <p className="eyebrow mt-6">
-              {season.name} · {season.label} · {season.venue}
-            </p>
-            <h1 className="display mt-3 text-[clamp(3.4rem,9vw,6.6rem)] leading-[0.88]">
+            <h1 className="display mt-5 text-[clamp(3.2rem,15vw,6.6rem)] leading-[0.88] lg:mt-6">
               Wise SFL
               <br />
               <span className="foil-text">{edition}</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg text-muted">
-              Halifax&apos;s street football tournament. {teamList.length || "8–12"} teams, eight-a-side, one trophy and{" "}
+            <p className="mt-4 max-w-xl text-base text-muted sm:mt-6 sm:text-lg">
+              {season.label} at the {season.venue}. {teamList.length || "8–12"} teams, eight-a-side, one trophy and{" "}
               <span className="font-semibold text-fg">$1,000</span> on the line.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/matches" className="btn-gold px-6 py-3 text-base">
-                Fixtures <ArrowIcon size={16} />
-              </Link>
-              <Link href="/standings" className="btn-ghost px-6 py-3 text-base">
-                Live table
-              </Link>
-              <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" className="btn-ghost px-4 py-3 text-base">
-                <InstagramIcon size={18} /> Watch live
-              </a>
-            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap lg:col-start-1 lg:row-start-2 lg:self-start">
+            <Link href="/matches" className="btn-gold py-3 text-base sm:px-6">
+              Fixtures <ArrowIcon size={16} />
+            </Link>
+            <Link href="/standings" className="btn-ghost py-3 text-base sm:px-6">
+              Live table
+            </Link>
+            <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" className="btn-ghost col-span-2 py-3 text-base sm:col-span-1 sm:px-5">
+              <InstagramIcon size={18} /> Watch live on Instagram
+            </a>
           </div>
 
           {/* Feature card: live match, else next kick-off */}
-          <div className="gold-frame rounded-[26px] p-[2px] shadow-[0_40px_120px_-50px_rgba(255,194,26,0.55)]">
+          <div className="gold-frame row-start-2 rounded-[26px] p-[2px] shadow-[0_40px_120px_-50px_rgba(255,194,26,0.55)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
             <div className="overflow-hidden rounded-[24px] bg-surface">
               {live.length > 0 ? (
                 <div className="space-y-3 p-4">
@@ -152,20 +152,20 @@ export default async function Home() {
                 </div>
               ) : next ? (
                 <Link href={`/matches/${next.id}`} className="block">
-                  <div className="flex items-center justify-between border-b border-line bg-surface-2 px-5 py-3">
+                  <div className="flex items-center justify-between border-b border-line bg-surface-2 px-4 py-3 sm:px-5">
                     <span className="eyebrow">Next kick-off</span>
                     <span className="text-xs text-muted">{next.field ?? season.venue}</span>
                   </div>
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 py-9">
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-6 sm:gap-4 sm:px-5 sm:py-9">
                     <TeamSide m={next} side="home" />
                     <div className="text-center">
-                      <p className="display text-5xl text-gold">{kickoffTime(next)}</p>
+                      <p className="display whitespace-nowrap text-4xl text-gold sm:text-5xl">{kickoffTime(next)}</p>
                       <p className="mt-1 text-xs uppercase tracking-wider text-muted">{next.kickoffAt ? formatDay(next.kickoffAt) : ""}</p>
                     </div>
                     <TeamSide m={next} side="away" />
                   </div>
                   {countdownTo && (
-                    <div className="border-t border-line bg-surface-2/50 px-5 py-4">
+                    <div className="border-t border-line bg-surface-2/50 px-3 py-4 sm:px-5">
                       <Countdown to={countdownTo.toISOString()} />
                     </div>
                   )}
@@ -183,9 +183,9 @@ export default async function Home() {
 
       <Ticker results={results.slice(0, 6)} upcoming={[...live, ...upcoming].slice(0, 8)} />
 
-      <div className="mx-auto max-w-7xl space-y-24 px-4 pt-16 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-16 px-4 pt-12 sm:space-y-24 sm:px-6 sm:pt-16">
         {/* ───────── Matchday board ───────── */}
-        {night.length > 0 && (
+        {night.some((m) => !heroIds.has(m.id)) && (
           <section className="reveal">
             <SectionHead
               eyebrow={live.length ? "Live at the BMO Centre" : "Matchday"}
@@ -306,19 +306,20 @@ function TeamSide({ m, side }: { m: MatchWithTeams; side: "home" | "away" }) {
   const team = side === "home" ? m.homeTeam : m.awayTeam;
   const label = side === "home" ? m.homeLabel : m.awayLabel;
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
-      <TeamBadge team={team} size={68} />
-      <span className="font-semibold leading-tight">{team?.name ?? label ?? "TBD"}</span>
+    <div className="flex min-w-0 flex-col items-center gap-2.5 text-center sm:gap-3">
+      <TeamBadge team={team} size={48} className="sm:hidden" />
+      <TeamBadge team={team} size={68} className="hidden sm:block" />
+      <span className="line-clamp-3 text-sm font-semibold leading-tight sm:line-clamp-2 sm:text-base">{team?.name ?? label ?? "TBD"}</span>
     </div>
   );
 }
 
 function SectionHead({ eyebrow, title, href, cta }: { eyebrow?: string; title: string; href: string; cta: string }) {
   return (
-    <div className="mb-6 flex items-end justify-between gap-4">
+    <div className="mb-5 flex items-end justify-between gap-4 sm:mb-6">
       <div>
         {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h2 className="display text-4xl sm:text-5xl">{title}</h2>
+        <h2 className="display text-[2rem] leading-[0.95] sm:text-5xl">{title}</h2>
       </div>
       <Link href={href} className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-gold hover:text-gold-2">
         {cta} <ArrowIcon size={15} />

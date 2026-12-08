@@ -115,7 +115,7 @@ function Side({ m, side, big }: { m: MatchWithTeams; side: "home" | "away"; big:
         <TeamBadge team={team} size={big ? 52 : 46} className="sm:hidden" />
         <TeamBadge team={team} size={big ? 96 : 64} className="hidden sm:block" />
       </span>
-      <span className={cn("line-clamp-2 break-words font-semibold leading-tight text-white", big ? "text-sm sm:text-2xl" : "text-sm sm:text-base")}>{name(m, side)}</span>
+      <span className={cn("line-clamp-3 break-words font-semibold leading-tight text-white sm:line-clamp-2", big ? "text-sm sm:text-2xl" : "text-sm sm:text-base")}>{name(m, side)}</span>
     </div>
   );
 }
