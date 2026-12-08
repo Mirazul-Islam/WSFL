@@ -28,7 +28,7 @@ All logo text is converted to vector outlines. Regenerate the files with `npm ru
 
 Next.js 15 (App Router, server actions), Tailwind CSS 4, Drizzle ORM and Postgres.
 
-- **Production (Netlify)**: runs as Netlify serverless functions with Netlify DB (Neon Postgres) over HTTP.
+- **Production (Netlify)**: runs as Netlify serverless functions with Netlify Database (managed Postgres).
 - **Local**: if no database URL is set, the app uses an embedded Postgres (PGlite) stored in `.data/`, so no install is needed.
 
 ## Run locally
@@ -58,11 +58,11 @@ Open http://localhost:3000. With the demo data, sign in at `/login` as `admin@wi
 ## Deploy to Netlify
 
 1. Create a new Netlify site from this repository. `netlify.toml` already sets the build command and the Next.js runtime.
-2. In the site, open **Extensions → Netlify DB** (or run `npx netlify db init`) to create the Postgres database. This sets `NETLIFY_DATABASE_URL` for you. Any Postgres works too: set `DATABASE_URL` instead.
+2. Netlify Database provides the Postgres database and connects it to the site automatically, so there is no connection string to set. To use another Postgres instead, set `DATABASE_URL`.
 3. Set these environment variables:
    - `AUTH_SECRET`: a long random string (`openssl rand -base64 32`)
    - `NEXT_PUBLIC_SITE_URL`: your public URL, such as `https://wisesfl.ca`. Waiver links use it.
-4. Deploy. Each build runs database migrations first (`npm run netlify:build`).
+4. Deploy. Netlify applies the SQL migrations in `netlify/database/migrations/` automatically on every deploy, before it goes live. Deploy previews get their own copy of the database.
 5. Visit `/setup` once to create the first admin account. This also loads the official **13th Annual Tournament (Winter 2026)** schedule: 10 teams in Groups A and B, and all 28 matches (5 crossovers, 20 group matches, 2 semi-finals and the final). The schedule lives in `src/lib/schedule-2026.ts`. You can also load it from **Admin → Season → Import schedule**, which is safe to run again.
 
 Don't run the demo seed against production.
@@ -71,7 +71,7 @@ Don't run the demo seed against production.
 
 Open **`/api/health`** on your site. It lists which settings are missing (it never shows their values), whether the database is reachable, whether the tables exist, and whether an admin has been created.
 
-- **500 on every page**: usually no database is connected. Enable Netlify DB (or set `DATABASE_URL`), then redeploy.
+- **500 on every page**: usually no database is connected. Check that Netlify Database is enabled for the site (or set `DATABASE_URL`), then redeploy.
 - **500 only on `/login` or `/admin`**: `AUTH_SECRET` is not set.
 - For the exact error, open your site in Netlify → **Logs → Functions → server handler**.
 
@@ -103,6 +103,6 @@ src/app/referee     referee console + server actions
 src/app/waiver      waiver signing
 src/db              Drizzle schema + client (Neon or PGlite)
 src/lib             standings engine, auth, time zone helpers, handbook, waiver text
-drizzle/            SQL migrations (npm run db:generate after schema changes)
+netlify/database/migrations/  SQL migrations, applied by Netlify on deploy (npm run db:generate after schema changes)
 scripts/            migrate, demo seed, logo generators
 ```
