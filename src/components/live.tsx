@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { matchMinute } from "@/lib/match-clock";
 
 /** Re-fetches server data on an interval (used while matches are live). */
 export function AutoRefresh({ seconds = 15, enabled = true }: { seconds?: number; enabled?: boolean }) {
@@ -14,28 +15,6 @@ export function AutoRefresh({ seconds = 15, enabled = true }: { seconds?: number
     return () => clearInterval(id);
   }, [router, seconds, enabled]);
   return null;
-}
-
-export function matchMinute(opts: {
-  status: string;
-  halfLength: number;
-  firstHalfStartedAt: string | null;
-  secondHalfStartedAt: string | null;
-  now: number;
-}) {
-  const { status, halfLength, firstHalfStartedAt, secondHalfStartedAt, now } = opts;
-  if (status === "halftime") return { label: "HT", minute: halfLength };
-  if (status !== "live") return null;
-  if (secondHalfStartedAt) {
-    const m = Math.floor((now - Date.parse(secondHalfStartedAt)) / 60000) + 1 + halfLength;
-    const cap = halfLength * 2;
-    return { label: m > cap ? `${cap}+${m - cap}'` : `${m}'`, minute: Math.min(m, cap) };
-  }
-  if (firstHalfStartedAt) {
-    const m = Math.floor((now - Date.parse(firstHalfStartedAt)) / 60000) + 1;
-    return { label: m > halfLength ? `${halfLength}+${m - halfLength}'` : `${m}'`, minute: Math.min(m, halfLength) };
-  }
-  return { label: "LIVE", minute: 1 };
 }
 
 /** Ticking match clock. Dates are passed as ISO strings from the server. */

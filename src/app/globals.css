@@ -450,3 +450,46 @@
 @media (prefers-reduced-motion: reduce) {
   .ticker-track { animation: none; }
 }
+
+/* ───────────── Match centre: broadcast mode ───────────── */
+.score-tile {
+  animation: score-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes score-pop {
+  0% { transform: rotateX(90deg) scale(1.15); filter: brightness(2); }
+  60% { transform: rotateX(-12deg); }
+  100% { transform: none; filter: none; }
+}
+.track-head {
+  animation: track-pulse 1.6s ease-in-out infinite;
+}
+@keyframes track-pulse {
+  50% { box-shadow: 0 0 0 8px rgb(255 59 71 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 59 71 / 0.6); }
+}
+.goal-flash {
+  animation: goal-out 0.5s ease-in 2.9s forwards, goal-in 0.25s ease-out;
+}
+@keyframes goal-in { from { opacity: 0; } }
+@keyframes goal-out { to { opacity: 0; visibility: hidden; } }
+.goal-rays {
+  background: repeating-conic-gradient(from 0deg, rgb(255 222 140 / 0.14) 0deg 8deg, transparent 8deg 22deg);
+  animation: goal-spin 6s linear infinite;
+  mask-image: radial-gradient(circle, black 10%, transparent 60%);
+}
+@keyframes goal-spin { to { transform: rotate(1turn); } }
+.goal-word {
+  animation: goal-slam 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both, foil-shine 3s linear infinite;
+}
+@keyframes goal-slam {
+  from { transform: scale(3) rotate(-6deg); opacity: 0; filter: blur(8px); }
+}
+.goal-sub {
+  animation: goal-rise 0.5s ease-out 0.35s both;
+}
+@keyframes goal-rise {
+  from { opacity: 0; transform: translateY(20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-tile, .track-head, .goal-rays, .goal-word, .goal-sub { animation: none !important; }
+}

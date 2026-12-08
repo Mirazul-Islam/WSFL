@@ -6,7 +6,7 @@ import { addMatchEvent, matchControl, removeMatchEvent, savePenalties, saveRepor
 import type { EventType } from "@/db/schema";
 import { cn } from "@/lib/utils";
 import { CardIcon } from "./icons";
-import { matchMinute } from "./live";
+import { matchMinute } from "@/lib/match-clock";
 
 export type ConsolePlayer = { id: number; name: string; number: number | null; position: string | null; waiver: boolean; status: string; captain: boolean };
 export type ConsoleTeam = { id: number; name: string; shortName: string; color: string; players: ConsolePlayer[] } | null;
