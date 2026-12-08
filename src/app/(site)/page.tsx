@@ -1,19 +1,42 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
+import { Countdown } from "@/components/countdown";
+import { MatchdayBoard, ProjectedBracket, Ticker } from "@/components/home-sections";
 import { ArrowIcon, InstagramIcon, TrophyIcon } from "@/components/icons";
+import { Intro } from "@/components/intro";
+import { IntroBoot } from "@/components/intro-boot";
 import { AutoRefresh } from "@/components/live";
 import { MatchCard } from "@/components/match-card";
 import { StandingsTable } from "@/components/standings-table";
 import { TeamBadge } from "@/components/team-badge";
-import { Countdown } from "@/components/countdown";
-import { Avatar } from "@/components/avatar";
+import { GALLERY } from "@/lib/gallery";
 import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
-import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams, isLive } from "@/lib/queries";
-import { formatDay, formatTime, localToUtc , kickoffTime, kickoffDateTime } from "@/lib/time";
+import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams, isLive, type MatchWithTeams } from "@/lib/queries";
+import { dayLabel, formatDay, kickoffTime, localDateKey, localToUtc } from "@/lib/time";
+
+const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
+
+/** Matches up to 6 AM belong to the previous evening's matchday (games run late into the night). */
+const nightKey = (d: Date) => localDateKey(new Date(d.getTime() - 6 * 3600e3));
+
+/** Deterministic gold dust (same on server and client). */
+const DUST = Array.from({ length: 26 }, (_, i) => {
+  const r = (k: number) => ((Math.sin(i * 71.7 + k * 19.3) + 1) / 2) % 1;
+  return { left: `${(r(1) * 100).toFixed(1)}%`, size: 2 + Math.round(r(2) * 3), duration: `${(10 + r(3) * 10).toFixed(1)}s`, delay: `-${(r(4) * 18).toFixed(1)}s`, drift: `${Math.round((r(5) - 0.5) * 100)}px` };
+});
 
 export default async function Home() {
   const season = await getActiveSeason();
-  if (!season) return <EmptyHome />;
+  const edition = `${ordinal(CURRENT_EDITION)} edition`;
+  if (!season)
+    return (
+      <>
+        <IntroBoot />
+        <Intro edition={`${edition} · ${LEAGUE.venue}`} />
+        <EmptyHome />
+      </>
+    );
 
   const [matchList, tables, stats, teamList] = await Promise.all([
     getMatches(season.id),
@@ -24,121 +47,156 @@ export default async function Home() {
 
   const now = Date.now();
   const live = matchList.filter(isLive);
-  const upcoming = matchList.filter((m) => m.status === "scheduled" && m.kickoffAt && m.kickoffAt.getTime() > now - 3600e3).slice(0, 6);
-  const results = matchList.filter((m) => m.status === "finished").slice(-4).reverse();
+  const upcoming = matchList.filter((m) => m.status === "scheduled" && m.kickoffAt && m.kickoffAt.getTime() > now - 3600e3);
+  const results = matchList.filter((m) => m.status === "finished").sort((a, b) => (b.kickoffAt?.getTime() ?? 0) - (a.kickoffAt?.getTime() ?? 0));
   const next = upcoming[0];
+
+  // The matchday to feature: the one being played now, else the next one, else the last one.
+  const focus = live[0] ?? next ?? results[0];
+  const focusKey = focus?.kickoffAt ? nightKey(focus.kickoffAt) : null;
+  const night = focusKey ? matchList.filter((m) => m.kickoffAt && nightKey(m.kickoffAt) === focusKey) : [];
+  const nightLabel = focusKey ? dayLabel(focusKey) : null;
+  const nightIsToday = nightLabel === "Today";
+  const firstUp = night.find((m) => m.status === "scheduled" && m.kickoffAt && m.kickoffAt.getTime() > now);
+  const later = upcoming.filter((m) => !night.includes(m)).slice(0, 4);
+
   const startsAt = season.startsOn ? localToUtc(season.startsOn, "20:00") : null;
-  const countdownTo = next?.kickoffAt ?? (startsAt && startsAt.getTime() > now ? startsAt : null);
+  const countdownTo = next?.kickoffAt && !next.timeTbc ? next.kickoffAt : startsAt && startsAt.getTime() > now ? startsAt : null;
+
+  const groupTables = tables
+    .filter((t) => t.group.id)
+    .map((t) => ({ name: t.group.name, rows: t.rows }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const semis = matchList.filter((m) => m.stage === "semi");
+  const final = matchList.find((m) => m.stage === "final");
+
+  const status = live.length
+    ? { tone: "live" as const, text: `Live now · ${live.length} match${live.length > 1 ? "es" : ""} on` }
+    : nightIsToday && firstUp
+      ? { tone: "gold" as const, text: `Matchday today · first kick-off ${kickoffTime(firstUp)}` }
+      : next?.kickoffAt
+        ? { tone: "gold" as const, text: `Next matchday · ${formatDay(next.kickoffAt)}` }
+        : { tone: "muted" as const, text: "Season complete" };
+
+  const recentChamps = [...CHAMPIONS].reverse().slice(0, 3).map((c) => ({ ...c, photo: GALLERY.find((g) => g.edition === c.edition) }));
 
   return (
     <>
+      <IntroBoot />
+      <Intro edition={`${edition} · ${season.label}`} />
       <AutoRefresh enabled={live.length > 0} seconds={15} />
 
-      {/* ---------- HERO ---------- */}
-      <section className="hex-bg relative overflow-hidden border-b border-line">
-        <div className="pointer-events-none absolute -right-40 -top-40 size-[640px] rounded-full bg-gold/10 blur-3xl" />
-        <div className="pointer-events-none absolute -left-24 bottom-0 h-56 w-[140%] -rotate-6 bg-gradient-to-r from-gold/0 via-gold/[.07] to-gold/0" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.25fr_1fr]">
+      {/* ───────── Hero ───────── */}
+      <section className="relative isolate overflow-hidden border-b border-line">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_70%_120%,rgba(255,194,26,0.2),transparent_55%),radial-gradient(ellipse_at_20%_-20%,rgba(255,255,255,0.06),transparent_50%)]" />
+        <div className="hex-bg absolute inset-0 -z-10 opacity-70 [mask-image:radial-gradient(ellipse_at_60%_50%,black,transparent_75%)]" />
+        <div className="beam left-[30%] -z-10" aria-hidden />
+        <div className="beam beam-r left-[92%] -z-10" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
+          {DUST.map((d, i) => (
+            <span key={i} className="dust" style={{ left: d.left, width: d.size, height: d.size, animationDuration: d.duration, animationDelay: d.delay, ["--drift" as string]: d.drift }} />
+          ))}
+        </div>
+
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="eyebrow">
-              {season.label} · {season.venue}
+            <span
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider ${
+                status.tone === "live" ? "border-live/50 bg-live/10 text-live" : status.tone === "gold" ? "border-gold/40 bg-gold/10 text-gold" : "border-line text-muted"
+              }`}
+            >
+              {status.tone === "live" && <span className="live-dot" />}
+              {status.text}
+            </span>
+            <p className="eyebrow mt-6">
+              {season.name} · {season.label} · {season.venue}
             </p>
-            <h1 className="display mt-4 text-6xl sm:text-7xl md:text-8xl">
-              {season.name.split(" ").slice(0, -1).join(" ")} <span className="text-gold">{season.name.split(" ").slice(-1)}</span>
+            <h1 className="display mt-3 text-[clamp(3.4rem,9vw,6.6rem)] leading-[0.88]">
+              Wise SFL
+              <br />
+              <span className="foil-text">{edition}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">
+            <p className="mt-6 max-w-xl text-lg text-muted">
               Halifax&apos;s street football tournament. {teamList.length || "8–12"} teams, eight-a-side, one trophy and{" "}
               <span className="font-semibold text-fg">$1,000</span> on the line.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/matches" className="btn-gold px-6 py-3 text-base">
-                View fixtures <ArrowIcon size={16} />
+                Fixtures <ArrowIcon size={16} />
               </Link>
               <Link href="/standings" className="btn-ghost px-6 py-3 text-base">
-                League table
+                Live table
               </Link>
-              <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" className="btn-ghost px-4 py-3 text-base" aria-label="Watch live on Instagram">
+              <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" className="btn-ghost px-4 py-3 text-base">
                 <InstagramIcon size={18} /> Watch live
               </a>
             </div>
           </div>
 
-          <div className="relative">
-            {live.length > 0 ? (
-              <div className="space-y-3">
-                <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-live">
-                  <span className="live-dot" /> Live now
-                </p>
-                {live.map((m) => (
-                  <MatchCard key={m.id} m={m} />
-                ))}
-              </div>
-            ) : next ? (
-              <Link href={`/matches/${next.id}`} className="card block overflow-hidden transition hover:border-line-2">
-                <div className="flex items-center justify-between border-b border-line bg-surface-2 px-5 py-3">
-                  <span className="eyebrow">Next match</span>
-                  <span className="text-xs text-muted">{next.field ?? season.venue}</span>
+          {/* Feature card: live match, else next kick-off */}
+          <div className="gold-frame rounded-[26px] p-[2px] shadow-[0_40px_120px_-50px_rgba(255,194,26,0.55)]">
+            <div className="overflow-hidden rounded-[24px] bg-surface">
+              {live.length > 0 ? (
+                <div className="space-y-3 p-4">
+                  <p className="flex items-center gap-2 px-1 text-sm font-semibold uppercase tracking-wider text-live">
+                    <span className="live-dot" /> Live now
+                  </p>
+                  {live.map((m) => (
+                    <MatchCard key={m.id} m={m} />
+                  ))}
                 </div>
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 py-8">
-                  <div className="flex flex-col items-center gap-3 text-center">
-                    <TeamBadge team={next.homeTeam} size={64} />
-                    <span className="font-semibold">{next.homeTeam?.name ?? next.homeLabel ?? "TBD"}</span>
+              ) : next ? (
+                <Link href={`/matches/${next.id}`} className="block">
+                  <div className="flex items-center justify-between border-b border-line bg-surface-2 px-5 py-3">
+                    <span className="eyebrow">Next kick-off</span>
+                    <span className="text-xs text-muted">{next.field ?? season.venue}</span>
                   </div>
-                  <div className="text-center">
-                    <p className="display text-4xl text-gold">{kickoffTime(next)}</p>
-                    <p className="mt-1 text-xs uppercase tracking-wider text-muted">{next.kickoffAt ? formatDay(next.kickoffAt) : ""}</p>
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 py-9">
+                    <TeamSide m={next} side="home" />
+                    <div className="text-center">
+                      <p className="display text-5xl text-gold">{kickoffTime(next)}</p>
+                      <p className="mt-1 text-xs uppercase tracking-wider text-muted">{next.kickoffAt ? formatDay(next.kickoffAt) : ""}</p>
+                    </div>
+                    <TeamSide m={next} side="away" />
                   </div>
-                  <div className="flex flex-col items-center gap-3 text-center">
-                    <TeamBadge team={next.awayTeam} size={64} />
-                    <span className="font-semibold">{next.awayTeam?.name ?? next.awayLabel ?? "TBD"}</span>
-                  </div>
+                  {countdownTo && (
+                    <div className="border-t border-line bg-surface-2/50 px-5 py-4">
+                      <Countdown to={countdownTo.toISOString()} />
+                    </div>
+                  )}
+                </Link>
+              ) : (
+                <div className="flex flex-col items-center gap-5 p-10 text-center">
+                  <Image src="/brand/wise-sfl-crest.svg" alt="" width={140} height={140} />
+                  <p className="text-muted">{final?.status === "finished" ? "That's a wrap. See you next edition." : "Fixtures will be announced soon."}</p>
                 </div>
-                {countdownTo && (
-                  <div className="border-t border-line px-5 py-4">
-                    <Countdown to={countdownTo.toISOString()} />
-                  </div>
-                )}
-              </Link>
-            ) : (
-              <div className="card flex flex-col items-center gap-5 p-10 text-center">
-                <Image src="/brand/wise-sfl-crest.svg" alt="" width={160} height={160} />
-                {countdownTo ? <Countdown to={countdownTo.toISOString()} /> : <p className="text-muted">Fixtures will be announced soon.</p>}
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-16 px-4 pt-14 sm:px-6">
-        {/* ---------- FIXTURES ---------- */}
-        {(upcoming.length > 0 || results.length > 0) && (
-          <section className="grid gap-10 lg:grid-cols-2">
-            <div>
-              <SectionHead title="Upcoming" href="/matches" cta="All fixtures" />
-              <div className="grid gap-3 sm:grid-cols-2">
-                {upcoming.slice(0, 4).map((m) => (
-                  <MatchCard key={m.id} m={m} showDate />
-                ))}
-                {upcoming.length === 0 && <p className="text-sm text-muted">No upcoming fixtures.</p>}
-              </div>
-            </div>
-            <div>
-              <SectionHead title="Latest results" href="/matches?view=results" cta="All results" />
-              <div className="grid gap-3 sm:grid-cols-2">
-                {results.map((m) => (
-                  <MatchCard key={m.id} m={m} showDate />
-                ))}
-                {results.length === 0 && <p className="text-sm text-muted">No results yet — the season is about to kick off.</p>}
-              </div>
-            </div>
+      <Ticker results={results.slice(0, 6)} upcoming={[...live, ...upcoming].slice(0, 8)} />
+
+      <div className="mx-auto max-w-7xl space-y-24 px-4 pt-16 sm:px-6">
+        {/* ───────── Matchday board ───────── */}
+        {night.length > 0 && (
+          <section className="reveal">
+            <SectionHead
+              eyebrow={live.length ? "Live at the BMO Centre" : "Matchday"}
+              title={nightIsToday ? "Tonight at the BMO Centre" : `${nightLabel} at the BMO Centre`}
+              href="/matches"
+              cta="Full schedule"
+            />
+            <MatchdayBoard matches={night} />
           </section>
         )}
 
-        {/* ---------- TABLE + SCORERS ---------- */}
-        <section className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
-          <div>
-            <SectionHead title="Standings" href="/standings" cta="Full table" />
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        {/* ───────── The race for the semis ───────── */}
+        <section className="reveal">
+          <SectionHead eyebrow="Top two in each group go through" title="The race for the semis" href="/standings" cta="Full table" />
+          <div className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
               {tables.map((t) => (
                 <div key={t.group.id} className="card overflow-hidden">
                   <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -150,12 +208,35 @@ export default async function Home() {
               ))}
               {tables.length === 0 && <p className="text-sm text-muted">Groups will be drawn soon.</p>}
             </div>
+            <ProjectedBracket groups={groupTables} semis={semis} final={final} />
+          </div>
+        </section>
+
+        {/* ───────── Coming up · Results · Golden boot ───────── */}
+        <section className="reveal grid gap-10 lg:grid-cols-3">
+          <div>
+            <SectionHead title="Coming up" href="/matches" cta="All" />
+            <div className="space-y-3">
+              {later.map((m) => (
+                <MatchCard key={m.id} m={m} showDate />
+              ))}
+              {later.length === 0 && <p className="text-sm text-muted">Nothing else scheduled yet.</p>}
+            </div>
           </div>
           <div>
-            <SectionHead title="Golden boot" href="/stats" cta="All stats" />
-            <div className="card divide-y divide-line">
+            <SectionHead title="Results" href="/matches?view=results" cta="All" />
+            <div className="space-y-3">
+              {results.slice(0, 4).map((m) => (
+                <MatchCard key={m.id} m={m} showDate />
+              ))}
+              {results.length === 0 && <p className="text-sm text-muted">No results yet. The {edition} is about to kick off.</p>}
+            </div>
+          </div>
+          <div>
+            <SectionHead title="Golden boot" href="/stats" cta="Stats" />
+            <div className="card divide-y divide-line overflow-hidden">
               {stats.scorers.slice(0, 6).map((s, i) => (
-                <Link key={s.playerId} href={`/teams/${s.team.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                <Link key={s.playerId} href={`/teams/${s.team.id}`} className={`flex items-center gap-3 px-4 py-3 hover:bg-surface-2 ${i === 0 ? "bg-gold/[0.06]" : ""}`}>
                   <span className={`w-5 font-display text-lg ${i === 0 ? "text-gold" : "text-subtle"}`}>{i + 1}</span>
                   <Avatar name={s.name} photo={s.photo} />
                   <span className="min-w-0 flex-1">
@@ -164,46 +245,48 @@ export default async function Home() {
                       <TeamBadge team={s.team} size={14} /> {s.team.name}
                     </span>
                   </span>
-                  <span className="display text-2xl">{s.goals}</span>
+                  <span className={`display text-2xl ${i === 0 ? "foil-text" : ""}`}>{s.goals}</span>
                 </Link>
               ))}
-              {stats.scorers.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted">No goals yet.</p>}
+              {stats.scorers.length === 0 && <p className="px-4 py-10 text-center text-sm text-muted">No goals yet. Who scores first?</p>}
             </div>
           </div>
         </section>
 
-        {/* ---------- PRIZE + HISTORY ---------- */}
-        <section className="card relative overflow-hidden">
-          <div className="pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-gold/15 blur-3xl" />
-          <div className="relative grid gap-10 p-6 sm:p-10 lg:grid-cols-[1fr_1.4fr]">
-            <div>
-              <p className="eyebrow">Prizes</p>
-              <h2 className="display mt-3 text-5xl">
-                Trophy + <span className="text-gold">$1,000</span>
-              </h2>
-              <p className="mt-3 text-muted">Runner-up takes home $200. Top {season.qualifiersPerGroup * Math.max(1, tables.length)} teams in the table go through to the semi-finals.</p>
-              <Link href="/about" className="btn-ghost mt-6">
-                League history <ArrowIcon size={16} />
-              </Link>
-            </div>
-            <div>
-              <div className="mb-4 flex items-center justify-between gap-4"><p className="eyebrow">Hall of champions</p><Link href="/champions" className="text-sm text-gold">All winners &amp; photos →</Link></div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <div className="flex items-center gap-3 rounded-xl border border-dashed border-gold/60 bg-gold/5 px-3 py-2.5">
-                  <span className="grid size-[18px] shrink-0 place-items-center font-display text-gold">?</span>
-                  <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-wider text-gold">Edition {CURRENT_EDITION}</p>
-                    <p className="truncate text-sm font-semibold">Who&apos;s next?</p>
-                  </div>
-                </div>
-                {[...CHAMPIONS].reverse().slice(0, 5).map((c) => (
-                  <div key={c.edition} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
-                    <TrophyIcon className="shrink-0 text-gold" size={18} />
-                    <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-wider text-subtle">Edition {c.edition}</p>
-                      <p className="truncate text-sm font-semibold">{c.team}</p>
+        {/* ───────── Trophy + champions ───────── */}
+        <section className="reveal">
+          <div className="gold-frame rounded-[28px] p-[2px]">
+            <div className="card-back relative grid gap-10 overflow-hidden rounded-[26px] p-6 sm:p-10 lg:grid-cols-[1fr_1.3fr] lg:items-center">
+              <div>
+                <p className="eyebrow">What they&apos;re playing for</p>
+                <h2 className="display mt-3 text-6xl sm:text-7xl">
+                  Trophy + <span className="foil-text">$1,000</span>
+                </h2>
+                <p className="mt-4 max-w-md text-muted">
+                  The runner-up takes home $200. {CHAMPIONS.length} clubs have lifted it before. Reigning champions{" "}
+                  <span className="font-semibold text-fg">{CHAMPIONS[CHAMPIONS.length - 1]?.team}</span> are the team to beat.
+                </p>
+                <Link href="/champions" className="btn-gold mt-7">
+                  <TrophyIcon size={16} /> Hall of champions
+                </Link>
+              </div>
+              <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                {recentChamps.map((c) => (
+                  <Link key={c.edition} href="/champions" className="group gold-frame rounded-2xl p-[2px] transition hover:-translate-y-1">
+                    <div className="overflow-hidden rounded-[14px] bg-[#0c0c10]">
+                      <div className="relative aspect-[3/4] overflow-hidden">
+                        {c.photo && (
+                          <Image src={c.photo.src} alt={`${c.team}, ${ordinal(c.edition)} champions`} fill sizes="(min-width: 1024px) 15vw, 30vw" className="object-cover transition duration-500 group-hover:scale-105" />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c10] via-transparent to-black/40" />
+                        <span className="outline-num display absolute left-2 top-1 text-4xl sm:text-5xl">{String(c.edition).padStart(2, "0")}</span>
+                      </div>
+                      <div className="px-2.5 pb-3 pt-1 sm:px-3">
+                        <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gold sm:text-[10px]">{ordinal(c.edition)} champions</p>
+                        <p className="display truncate text-base sm:text-xl">{c.team}</p>
+                      </div>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -214,11 +297,25 @@ export default async function Home() {
   );
 }
 
-function SectionHead({ title, href, cta }: { title: string; href: string; cta: string }) {
+function TeamSide({ m, side }: { m: MatchWithTeams; side: "home" | "away" }) {
+  const team = side === "home" ? m.homeTeam : m.awayTeam;
+  const label = side === "home" ? m.homeLabel : m.awayLabel;
   return (
-    <div className="mb-5 flex items-end justify-between gap-4">
-      <h2 className="display text-4xl">{title}</h2>
-      <Link href={href} className="flex items-center gap-1.5 text-sm font-semibold text-gold hover:text-gold-2">
+    <div className="flex flex-col items-center gap-3 text-center">
+      <TeamBadge team={team} size={68} />
+      <span className="font-semibold leading-tight">{team?.name ?? label ?? "TBD"}</span>
+    </div>
+  );
+}
+
+function SectionHead({ eyebrow, title, href, cta }: { eyebrow?: string; title: string; href: string; cta: string }) {
+  return (
+    <div className="mb-6 flex items-end justify-between gap-4">
+      <div>
+        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
+        <h2 className="display text-4xl sm:text-5xl">{title}</h2>
+      </div>
+      <Link href={href} className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-gold hover:text-gold-2">
         {cta} <ArrowIcon size={15} />
       </Link>
     </div>

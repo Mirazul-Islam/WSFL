@@ -169,7 +169,7 @@
   width: 70vmax;
   height: 140%;
   transform-origin: 50% 0;
-  background: conic-gradient(from 180deg at 50% 0, transparent 166deg, rgb(255 222 140 / 0.16) 180deg, transparent 194deg);
+  background: conic-gradient(from 166deg at 50% 0, transparent 0deg, rgb(255 222 140 / 0.13) 14deg, transparent 28deg, transparent 360deg);
   filter: blur(6px);
   pointer-events: none;
   animation: beam-sweep 14s ease-in-out infinite alternate;
@@ -338,4 +338,115 @@
   .holo {
     transform: none !important;
   }
+}
+
+/* ───────────── Home intro: "floodlights on" (≈2.8s, once per visit) ───────────── */
+.sfl-intro {
+  animation: intro-exit 0.65s cubic-bezier(0.7, 0, 0.2, 1) 2.2s forwards;
+}
+@keyframes intro-exit {
+  to {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+.intro-bank span {
+  opacity: 0.08;
+  animation: intro-flicker 0.7s steps(1, end) forwards;
+}
+@keyframes intro-flicker {
+  0% { opacity: 0.08; }
+  15% { opacity: 1; }
+  25% { opacity: 0.15; }
+  40% { opacity: 1; }
+  50% { opacity: 0.3; }
+  65%, 100% { opacity: 1; }
+}
+.intro-beam {
+  position: absolute;
+  top: -6%;
+  width: 90vmax;
+  height: 150%;
+  transform-origin: 50% 0;
+  background: conic-gradient(from 168deg at 50% 0, transparent 0deg, rgb(255 240 200 / 0.3) 12deg, transparent 24deg, transparent 360deg);
+  filter: blur(3px);
+  opacity: 0;
+  animation: intro-beam 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.55s forwards;
+}
+@keyframes intro-beam {
+  from { opacity: 0; transform: translateX(-50%) rotate(var(--from)); }
+  to { opacity: 1; transform: translateX(-50%) rotate(var(--to)); }
+}
+.intro-flash {
+  opacity: 0;
+  animation: intro-flash 0.5s ease-out 0.5s forwards;
+}
+@keyframes intro-flash {
+  0% { opacity: 0; }
+  20% { opacity: 0.16; }
+  100% { opacity: 0; }
+}
+.intro-floor {
+  opacity: 0;
+  animation: intro-fade 1s ease-out 0.7s forwards;
+}
+.intro-crest {
+  opacity: 0;
+  transform: scale(0.7);
+  filter: blur(14px) drop-shadow(0 0 0 rgb(255 194 26 / 0));
+  animation:
+    intro-crest 0.8s cubic-bezier(0.2, 0.9, 0.2, 1.2) 0.75s forwards,
+    intro-crest-out 0.6s ease-in 2.15s forwards;
+}
+@keyframes intro-crest {
+  to { opacity: 1; transform: scale(1); filter: blur(0) drop-shadow(0 0 40px rgb(255 194 26 / 0.55)); }
+}
+@keyframes intro-crest-out {
+  from { opacity: 1; transform: scale(1); filter: blur(0) drop-shadow(0 0 40px rgb(255 194 26 / 0.55)); }
+  to { opacity: 0; transform: scale(1.7); filter: blur(6px) drop-shadow(0 0 80px rgb(255 194 26 / 0.8)); }
+}
+.intro-letter {
+  display: inline-block;
+  transform: translateY(110%);
+  animation: intro-slam 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.15) forwards;
+}
+@keyframes intro-slam {
+  to { transform: none; }
+}
+.intro-sub {
+  opacity: 0;
+  letter-spacing: 0.6em;
+  animation: intro-sub 0.8s ease-out 1.45s forwards;
+}
+@keyframes intro-sub {
+  to { opacity: 1; letter-spacing: 0.28em; }
+}
+.intro-bar {
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: intro-bar 2s cubic-bezier(0.6, 0, 0.3, 1) 0.1s forwards;
+}
+@keyframes intro-bar {
+  to { transform: scaleX(1); }
+}
+@keyframes intro-fade {
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sfl-intro { display: none !important; }
+}
+
+/* Broadcast ticker */
+.ticker-track {
+  animation: ticker var(--ticker-duration, 40s) linear infinite;
+}
+.ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+@keyframes ticker {
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
 }
