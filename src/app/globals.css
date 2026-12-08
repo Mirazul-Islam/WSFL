@@ -532,3 +532,21 @@
 @media (prefers-reduced-motion: reduce) {
   .sticker-print { animation: none !important; }
 }
+
+/* Bars that grow from the left as they scroll into view (stats) */
+.grow-bar {
+  transform-origin: left center;
+}
+@supports (animation-timeline: view()) {
+  .grow-bar {
+    animation: grow-bar linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 35%;
+  }
+}
+@keyframes grow-bar {
+  from { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grow-bar { animation: none !important; }
+}

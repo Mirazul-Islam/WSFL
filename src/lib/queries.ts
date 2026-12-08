@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
-import { deductions, groups, matchEvents, matches, players, seasons, teams, type Match, type Team } from "@/db/schema";
+import { deductions, groups, matchEvents, matches, players, seasons, teams, waivers, type Match, type Team } from "@/db/schema";
 import { matchdayKey } from "@/lib/time";
 
 export const getActiveSeason = cache(async () => {
@@ -224,6 +224,7 @@ export const getPlayerStats = cache(async (seasonId: number) => {
       first: players.firstName,
       last: players.lastName,
       photo: players.photo,
+      mediaConsent: waivers.mediaConsent,
       teamId: teams.id,
       teamName: teams.name,
       shortName: teams.shortName,
@@ -236,6 +237,7 @@ export const getPlayerStats = cache(async (seasonId: number) => {
     .innerJoin(matches, eq(matches.id, matchEvents.matchId))
     .innerJoin(players, eq(players.id, matchEvents.playerId))
     .innerJoin(teams, eq(teams.id, players.teamId))
+    .leftJoin(waivers, eq(waivers.playerId, players.id))
     .where(and(eq(matches.seasonId, seasonId), isNotNull(matchEvents.playerId)));
 
   const map = new Map<number, PlayerStat>();
@@ -246,7 +248,8 @@ export const getPlayerStats = cache(async (seasonId: number) => {
       {
         playerId: r.playerId!,
         name: `${r.first} ${r.last}`,
-        photo: r.photo,
+        // Public pages only show a photo when the player's waiver allows media use.
+        photo: r.mediaConsent ? r.photo : null,
         team: { id: r.teamId, name: r.teamName, shortName: r.shortName, primaryColor: r.primaryColor, secondaryColor: r.secondaryColor, logo: r.logo },
         goals: 0, yellows: 0, reds: 0,
       };
