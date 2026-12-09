@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { FacebookIcon, InstagramIcon, MailIcon, WhatsappIcon } from "@/components/icons";
+import { FacebookIcon, InstagramIcon, MailIcon, TiktokIcon, WhatsappIcon } from "@/components/icons";
 import { DesktopNav, MobileNav } from "@/components/site-nav";
 import { NAV } from "@/lib/nav";
 import { LEAGUE } from "@/lib/league";
@@ -21,6 +21,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <div className="flex items-center gap-2">
             <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="hidden size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg sm:grid">
               <InstagramIcon />
+            </a>
+            <a href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer" aria-label="TikTok" className="hidden size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg sm:grid">
+              <TiktokIcon />
             </a>
             {dashboard ? (
               <Link href={dashboard} className="btn-gold hidden sm:inline-flex">
@@ -80,6 +83,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <ul className="grid gap-3 text-sm text-muted">
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer"><InstagramIcon size={16} />@{LEAGUE.instagram}</a></li>
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} />@{LEAGUE.facebook}</a></li>
+              <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer"><TiktokIcon size={16} />@{LEAGUE.tiktok} on TikTok</a></li>
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.whatsappLink} target="_blank" rel="noreferrer"><WhatsappIcon size={16} />{LEAGUE.whatsapp}</a></li>
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={`mailto:${LEAGUE.email}`}><MailIcon size={16} />{LEAGUE.email}</a></li>
               <li><Link className="font-semibold text-gold hover:text-gold-2" href="/contact">Send us a message →</Link></li>

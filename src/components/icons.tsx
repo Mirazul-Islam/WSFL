@@ -7,6 +7,9 @@ export const InstagramIcon = ({ className, size }: P) => (
 export const FacebookIcon = ({ className, size }: P) => (
   <svg {...base(size)} className={className}><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6.5v3.5H9V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z" /></svg>
 );
+export const TiktokIcon = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><path d="M14.5 2.5v13a4.5 4.5 0 1 1-4.5-4.5" /><path d="M14.5 2.5c.5 3.1 2.7 5.2 6 5.4" /></svg>
+);
 export const WhatsappIcon = ({ className, size }: P) => (
   <svg {...base(size)} className={className}><path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3.2 3.1z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1 0-2.5-1.5-2.5-2.5l1-1-1-2z" /></svg>
 );

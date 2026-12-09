@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ActionForm, Field, Submit } from "@/components/forms";
-import { FacebookIcon, InstagramIcon, MailIcon, WhatsappIcon } from "@/components/icons";
+import { FacebookIcon, InstagramIcon, MailIcon, TiktokIcon, WhatsappIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { LEAGUE } from "@/lib/league";
 import { sendContact } from "./actions";
@@ -71,6 +71,9 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             </a>
             <a className="btn-ghost justify-start" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer">
               <FacebookIcon size={16} /> @{LEAGUE.facebook}
+            </a>
+            <a className="btn-ghost justify-start" href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer">
+              <TiktokIcon size={16} /> @{LEAGUE.tiktok} on TikTok
             </a>
             <p className="pt-2 text-xs text-subtle">
               Matches at the {LEAGUE.venue}, {LEAGUE.city}. Run by {LEAGUE.organizer}.

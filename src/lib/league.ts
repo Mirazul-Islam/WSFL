@@ -21,6 +21,8 @@ export const LEAGUE = {
   instagramUrl: "https://instagram.com/wise_SFL",
   facebook: "wisegrouphfx",
   facebookUrl: "https://facebook.com/wisegrouphfx",
+  tiktok: "wise_sfl",
+  tiktokUrl: "https://www.tiktok.com/@wise_sfl",
   kickoffSlots: ["20:00", "21:00", "22:00", "23:00", "24:00"],
   fees: { team: 800, playersIncluded: 10, extraPlayer: 40, knockoutAddition: 40, minFine: 50, misconductCharge: 100 },
   roster: { min: 10, max: 16, onField: 8, minToStart: 6 },
