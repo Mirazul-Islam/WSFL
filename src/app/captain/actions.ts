@@ -83,7 +83,9 @@ export async function captainAddPlayer(
   const p = readPlayer(fd);
   if (!p.firstName || !p.lastName)
     return { error: "Enter the player's first and last name." };
-  if (p.jerseyNumber != null && (p.jerseyNumber < 0 || p.jerseyNumber > 99))
+  if (p.jerseyNumber == null)
+    return { error: "Add their shirt number (0–99)." };
+  if (p.jerseyNumber < 0 || p.jerseyNumber > 99)
     return { error: "Shirt numbers go from 0 to 99." };
   if (p.phone === "invalid")
     return {
@@ -166,7 +168,9 @@ export async function captainUpdatePlayer(
   });
   if (!player) return { error: "Player not found." };
   const p = readPlayer(fd);
-  if (p.jerseyNumber != null && (p.jerseyNumber < 0 || p.jerseyNumber > 99))
+  if (p.jerseyNumber == null)
+    return { error: "Add their shirt number (0–99)." };
+  if (p.jerseyNumber < 0 || p.jerseyNumber > 99)
     return { error: "Shirt numbers go from 0 to 99." };
   if (p.phone === "invalid")
     return {

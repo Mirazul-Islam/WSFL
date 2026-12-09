@@ -158,6 +158,8 @@ export async function savePlayer(_: ActionResult, fd: FormData): Promise<ActionR
   const firstName = str(fd, "firstName");
   const lastName = str(fd, "lastName");
   if (!firstName || !lastName) return { error: "First and last name are required." };
+  const jerseyNumber = optInt(fd, "jerseyNumber");
+  if (jerseyNumber == null || jerseyNumber < 0 || jerseyNumber > 99) return { error: "Shirt number is required (0–99)." };
   let photo: string | null;
   try {
     photo = validImage(optStr(fd, "photo"), 300);
@@ -172,7 +174,7 @@ export async function savePlayer(_: ActionResult, fd: FormData): Promise<ActionR
     teamId,
     firstName,
     lastName,
-    jerseyNumber: optInt(fd, "jerseyNumber"),
+    jerseyNumber,
     position: optStr(fd, "position"),
     dateOfBirth,
     email: optStr(fd, "email"),

@@ -39,7 +39,7 @@ export function PlayerForm({ player, teamId, compact = false }: { player?: Playe
       <input type="hidden" name="teamId" value={teamId} />
       <Field label="First name"><input className="input" name="firstName" defaultValue={player?.firstName} required /></Field>
       <Field label="Last name"><input className="input" name="lastName" defaultValue={player?.lastName} required /></Field>
-      <Field label="Jersey #"><input className="input" type="number" min={0} max={99} name="jerseyNumber" defaultValue={player?.jerseyNumber ?? ""} /></Field>
+      <Field label="Jersey #"><input className="input" type="number" min={0} max={99} name="jerseyNumber" defaultValue={player?.jerseyNumber ?? ""} required /></Field>
       <Field label="Position">
         <select className="input" name="position" defaultValue={player?.position ?? ""}>
           <option value="">—</option><option value="GK">Goalkeeper</option><option value="DEF">Defender</option><option value="MID">Midfielder</option><option value="FWD">Forward</option>

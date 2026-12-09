@@ -77,7 +77,7 @@ export function CaptainRoster({
                 <input className="input" name="lastName" required autoComplete="off" autoCapitalize="words" defaultValue={captainRest.join(" ")} />
               </Field>
               <Field label="Shirt #" className="col-span-2">
-                <input className="input text-center" name="number" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} />
+                <input className="input text-center" name="number" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} required />
               </Field>
               <Field label="Position" className="col-span-4">
                 <select className="input" name="position" defaultValue="">
@@ -249,7 +249,7 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
                 </>
               )}
               <Field label="Shirt #" className="col-span-2">
-                <input className="input text-center" name="number" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} defaultValue={p.number ?? ""} />
+                <input className="input text-center" name="number" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} required defaultValue={p.number ?? ""} />
               </Field>
               <Field label="Position" className="col-span-4">
                 <select className="input" name="position" defaultValue={p.position ?? ""}>
