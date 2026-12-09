@@ -34,14 +34,14 @@ type F = { no: number; date: string; time: string | null; field: string | null; 
 // time: league-local kick-off ("00:00" = 12 AM on that date); null = TBC
 export const WINTER_2026_FIXTURES: F[] = [
   { no: 1, date: "2026-12-08", time: "23:00", field: "Field 2", stage: "crossover", home: "Bora Bora", away: "223 VIII Shadow Leopards" },
-  { no: 2, date: "2026-12-10", time: "23:00", field: "Field 2", stage: "crossover", home: "Halifax Eagles", away: "Inter de Halifax" },
+  { no: 2, date: "2026-12-10", time: "23:00", field: "Field 2", stage: "crossover", home: "CICrack FC", away: "Moshe FC" },
   { no: 3, date: "2026-12-12", time: "00:00", field: "Field 3", stage: "crossover", home: "Shaheen FC", away: "Banu Umayyah" },
-  { no: 4, date: "2026-12-14", time: "23:00", field: "Field 2", stage: "crossover", home: "CICrack FC", away: "Moshe FC" },
-  { no: 5, date: "2026-12-14", time: "23:00", field: "Field 3", stage: "group", home: "Inter de Halifax", away: "223 VIII Shadow Leopards" },
+  { no: 4, date: "2026-12-14", time: "23:00", field: "Field 2", stage: "crossover", home: "Halifax Eagles", away: "Inter de Halifax" },
+  { no: 5, date: "2026-12-14", time: "23:00", field: "Field 3", stage: "group", home: "223 VIII Shadow Leopards", away: "Moshe FC" },
   { no: 6, date: "2026-12-15", time: "23:00", field: "Field 2", stage: "group", home: "Bora Bora", away: "Halifax Eagles" },
   { no: 7, date: "2026-12-15", time: "23:00", field: "Field 3", stage: "group", home: "Banu Umayyah", away: "Iconic" },
   { no: 8, date: "2026-12-17", time: "23:00", field: "Field 2", stage: "group", home: "Shaheen FC", away: "Halifax Falcons" },
-  { no: 9, date: "2026-12-17", time: "23:00", field: "Field 3", stage: "group", home: "223 VIII Shadow Leopards", away: "Moshe FC" },
+  { no: 9, date: "2026-12-17", time: "23:00", field: "Field 3", stage: "group", home: "Inter de Halifax", away: "223 VIII Shadow Leopards" },
   { no: 10, date: "2026-12-22", time: "21:00", field: "Field 1", stage: "group", home: "Halifax Eagles", away: "Halifax Falcons" },
   { no: 11, date: "2026-12-22", time: "22:00", field: "Field 1", stage: "group", home: "Inter de Halifax", away: "Iconic" },
   { no: 12, date: "2026-12-23", time: "22:00", field: "Field 3", stage: "group", home: "Bora Bora", away: "CICrack FC" },
