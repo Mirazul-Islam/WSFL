@@ -50,6 +50,13 @@
       "when": 1796776091099,
       "tag": "20261209002811_waiver_v3",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796776482510,
+      "tag": "20261209003442_email_log",
+      "breakpoints": true
     }
   ]
 }

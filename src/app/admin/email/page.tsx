@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { teams } from "@/db/schema";
+import { emailLog, teams } from "@/db/schema";
+import { formatFull } from "@/lib/time";
 import { sendAnnouncement, sendTestEmail } from "@/app/admin/email-actions";
 import { ActionButton, ActionForm, Field, Submit } from "@/components/forms";
 import { AdminHeader, Panel } from "@/components/staff-shell";
@@ -19,6 +20,7 @@ export default async function EmailPage() {
     unsigned: all.filter((p) => !p.waiver && validEmail(p.email)).length,
   };
   const ready = mailReady();
+  const log = await db.select().from(emailLog).orderBy(desc(emailLog.id)).limit(60);
   const noCaptainEmail = teamList.filter((t) => !validEmail(t.contactEmail));
 
   return (
@@ -28,7 +30,7 @@ export default async function EmailPage() {
       <Panel title="Gmail connection" actions={ready ? <ActionButton action={sendTestEmail} className="btn-sm">Send me a test</ActionButton> : undefined}>
         {ready ? (
           <p className="text-sm text-muted">
-            <span className="font-semibold text-green-400">● Connected.</span> Emails go out from the league Gmail. Contact-form messages arrive at{" "}
+            <span className="font-semibold text-green-400">● Set up.</span> Press <b className="text-fg">Send me a test</b> to confirm Gmail accepts the login. Emails go out from the league Gmail. Contact-form messages arrive at{" "}
             <span className="text-fg">{leagueInbox()}</span>. Gmail allows about 500 recipients a day on a normal account.
           </p>
         ) : (
@@ -74,6 +76,26 @@ export default async function EmailPage() {
           <p className="mt-4 text-xs text-subtle">
             No captain email for: {noCaptainEmail.map((t) => t.name).join(", ")}. Add it on the team&apos;s page.
           </p>
+        )}
+      </Panel>
+      <Panel title="Recent emails" actions={<span className="text-xs text-muted">Last 60 · newest first</span>}>
+        {log.length === 0 ? (
+          <p className="text-sm text-muted">Nothing sent yet. Every email the site tries to send (waiver links, confirmations, announcements, password resets) will show here.</p>
+        ) : (
+          <ul className="divide-y divide-line text-sm">
+            {log.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                <span className={l.status === "sent" ? "pill bg-win/10 text-green-400" : l.status === "failed" ? "pill bg-loss/15 text-red-300" : "pill bg-amber-500/15 text-amber-300"}>
+                  {l.status === "sent" ? "Sent" : l.status === "failed" ? "Failed" : "Not sent"}
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="font-medium">{l.subject}</span> <span className="text-muted">→ {l.to}</span>
+                </span>
+                <span className="text-xs text-subtle">{formatFull(l.createdAt)}</span>
+                {l.error && <span className="basis-full text-xs text-red-300">{l.error}</span>}
+              </li>
+            ))}
+          </ul>
         )}
       </Panel>
     </div>

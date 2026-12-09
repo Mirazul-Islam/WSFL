@@ -211,6 +211,20 @@ export const lineups = pgTable(
 );
 export type Lineup = typeof lineups.$inferSelect;
 
+/** Every email the site tried to send, so the admin can see what went out and why something failed. */
+export const emailLog = pgTable(
+  "email_log",
+  {
+    id: serial("id").primaryKey(),
+    to: text("to").notNull(),
+    subject: text("subject").notNull(),
+    status: text("status").$type<"sent" | "failed" | "skipped">().notNull(),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("email_log_created_idx").on(t.createdAt)],
+);
+
 /** Messages from the public contact form. Kept even if the email notification fails. */
 export const contactMessages = pgTable("contact_messages", {
   id: serial("id").primaryKey(),

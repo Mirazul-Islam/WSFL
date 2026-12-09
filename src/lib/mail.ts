@@ -43,9 +43,22 @@ export type Mail = {
   replyTo?: string;
 };
 
+/** Best effort: a logging problem must never stop an email (or the page) from working. */
+async function logMail(m: Mail, status: "sent" | "failed" | "skipped", error?: string) {
+  try {
+    const { db } = await import("@/db");
+    const { emailLog } = await import("@/db/schema");
+    const bcc = Array.isArray(m.bcc) ? m.bcc.length : m.bcc ? 1 : 0;
+    await db.insert(emailLog).values({ to: `${m.to}${bcc ? ` + ${bcc} Bcc` : ""}`.slice(0, 300), subject: m.subject.slice(0, 300), status, error: error?.slice(0, 500) ?? null });
+  } catch (e) {
+    console.error("[mail] could not write email log", e);
+  }
+}
+
 export async function sendMail(m: Mail): Promise<{ ok: true } | { error: string }> {
   if (!mailReady()) {
     console.warn(`[mail] not configured: skipped "${m.subject}"`);
+    await logMail(m, "skipped", "Gmail isn't set up (GMAIL_USER / GMAIL_APP_PASSWORD missing).");
     return { error: "Email isn't set up yet (GMAIL_USER / GMAIL_APP_PASSWORD)." };
   }
   try {
@@ -58,10 +71,12 @@ export async function sendMail(m: Mail): Promise<{ ok: true } | { error: string 
       text: toText(m),
       html: toHtml(m),
     });
+    await logMail(m, "sent");
     return { ok: true };
   } catch (e) {
     console.error("[mail] send failed", e);
     const msg = e instanceof Error ? e.message : String(e);
+    await logMail(m, "failed", msg);
     return { error: /auth|535|534/i.test(msg) ? "Gmail rejected the login. Check GMAIL_USER and the app password." : "The email couldn't be sent. Try again in a minute." };
   }
 }

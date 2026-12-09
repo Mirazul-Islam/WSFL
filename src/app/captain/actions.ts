@@ -131,8 +131,11 @@ export async function captainAddPlayer(
 
   // With an email on file the link goes out straight away (not for the captain's own row).
   let sent = false;
+  let mailError: string | null = null;
   if (validEmail(created.email) && !isCaptain && fd.get("sendNow") === "on") {
-    sent = "ok" in (await sendMail(waiverInviteMail(created, team)));
+    const r = await sendMail(waiverInviteMail(created, team));
+    sent = "ok" in r;
+    if ("error" in r) mailError = r.error;
     if (sent)
       await db
         .update(players)
@@ -142,8 +145,10 @@ export async function captainAddPlayer(
   revalidatePath("/", "layout");
   return {
     ok: sent
-      ? `${p.firstName} added and their waiver link was emailed.`
-      : `${p.firstName} added. Now send them their waiver link.`,
+      ? `${p.firstName} added and their waiver link was emailed to ${created.email}.`
+      : mailError
+        ? `${p.firstName} added, but the email couldn't be sent. Send their link by WhatsApp or text below.`
+        : `${p.firstName} added. Now send them their waiver link.`,
   };
 }
 
