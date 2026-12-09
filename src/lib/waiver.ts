@@ -5,7 +5,7 @@
  * IMPORTANT: this is a template drafted from the league handbook. Have it reviewed by a lawyer licensed
  * in Nova Scotia before relying on it.
  */
-export const WAIVER_VERSION = "2026.3";
+export const WAIVER_VERSION = "2026.4";
 
 export const WAIVER_TITLE = "Release of Liability, Waiver of Claims, Assumption of Risk & Code of Conduct Agreement";
 
@@ -104,11 +104,11 @@ const SECTIONS_2026_2: WaiverSection[] = [
 ];
 
 /**
- * Current version. 2026.3 (checked against other leagues' waivers): clearer risks, health changes must be
+ * 2026.3 (checked against other leagues' waivers): clearer risks, health changes must be
  * reported, emergency treatment incl. ambulance transport and contacting the emergency contact, return-to-play
  * after a head injury, following officials' directions, and privacy written as consent.
  */
-export const WAIVER_SECTIONS: WaiverSection[] = [
+const SECTIONS_2026_3: WaiverSection[] = [
   {
     ...risk,
     body: [
@@ -150,12 +150,53 @@ export const WAIVER_SECTIONS: WaiverSection[] = [
   { ...general, title: "7. General" },
 ];
 
-const SECTIONS_BY_VERSION: Record<string, WaiverSection[]> = { "2026.1": SECTIONS_2026_1, "2026.2": SECTIONS_2026_2, [WAIVER_VERSION]: WAIVER_SECTIONS };
+/**
+ * Current version. 2026.4: the Organizer is the incorporated society (Wise Soccer Football League, Registry ID
+ * 4689406); photos & video are part of the agreement (no separate yes/no step).
+ */
+export const WAIVER_SECTIONS: WaiverSection[] = [
+  {
+    ...SECTIONS_2026_3[0],
+    body: [
+      "I am voluntarily participating in the Wise Street Football League (\"Wise SFL\") tournament, including matches, warm-ups, qualifiers and related activities (the \"Activities\"), organized by Wise Soccer Football League, a society incorporated under the Societies Act (Nova Scotia), Registry ID 4689406 (the \"Organizer\"), and held at the BMO Centre and any other venue the Organizer selects.",
+      ...SECTIONS_2026_3[0].body.slice(1),
+    ],
+  },
+  {
+    ...release,
+    body: [
+      "In consideration of being allowed to participate, I, for myself, my heirs, executors and assigns, hereby release, waive and discharge the Organizer and its directors, officers, members, organizers, volunteers and referees, Wise Group Non-profit, the league's sponsors, and the facility operators (the \"Released Parties\") from any and all claims, demands, losses or damages for personal injury, death, or loss of or damage to property arising from my participation in the Activities, INCLUDING CLAIMS ARISING FROM THE NEGLIGENCE OF THE RELEASED PARTIES, to the fullest extent permitted by law.",
+      release.body[1],
+    ],
+  },
+  SECTIONS_2026_3[2],
+  SECTIONS_2026_3[3],
+  {
+    id: "records",
+    title: "5. League records, photos & video",
+    body: [
+      "I understand that my name, team, shirt number, goals, cards, suspensions and statistics are recorded by the referees and published on the Wise SFL website (including live match scores) and in league posts on social media. This is part of running the league.",
+      "Matches and league events are photographed and filmed. I agree that photos and video clips in which I appear, and the player photo provided for me, may be used on the Wise SFL website and social media (such as Instagram, Facebook and TikTok) to report on and promote the league, without payment.",
+    ],
+  },
+  SECTIONS_2026_3[5],
+  SECTIONS_2026_3[6],
+];
+
+const SECTIONS_BY_VERSION: Record<string, WaiverSection[]> = {
+  "2026.1": SECTIONS_2026_1,
+  "2026.2": SECTIONS_2026_2,
+  "2026.3": SECTIONS_2026_3,
+  [WAIVER_VERSION]: WAIVER_SECTIONS,
+};
+
+/** Versions that asked a separate yes/no photo question (2026.4 made it part of the agreement). */
+export const hasPhotoChoice = (version: string) => version === "2026.2" || version === "2026.3";
 
 /** The exact sections a signed waiver agreed to. */
 export const sectionsFor = (version: string) => SECTIONS_BY_VERSION[version] ?? WAIVER_SECTIONS;
 
-/** Optional: players can say no and still play. Saved as waivers.media_consent. */
+/** 2026.2–2026.3 only: the separate yes/no photo question (saved as waivers.media_consent). */
 export const PHOTO_CONSENT =
   "I agree that photos and video clips of me taken at Wise SFL matches can be posted on the Wise SFL website and social media (Instagram, Facebook, TikTok) to promote the league, without payment.";
 

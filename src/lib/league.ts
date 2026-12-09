@@ -2,7 +2,15 @@
 export const LEAGUE = {
   name: "Wise SFL",
   fullName: "Wise Street Football League",
-  organizer: "Wise Group Non-profit",
+  /** The incorporated society that runs the league (legal name). */
+  organizer: "Wise Soccer Football League",
+  legal: {
+    name: "Wise Soccer Football League",
+    form: "a non-profit society incorporated under the Societies Act (Nova Scotia)",
+    registryId: "4689406",
+    incorporated: "February 5, 2025",
+    certificate: "/legal/certificate-of-incorporation.webp",
+  },
   city: "Halifax, Nova Scotia",
   timeZone: "America/Halifax",
   venue: "BMO Centre",

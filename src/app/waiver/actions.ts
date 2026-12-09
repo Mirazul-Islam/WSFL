@@ -47,7 +47,6 @@ export async function signWaiver(
   const emergencyName = str(fd, "emergencyName");
   const emergencyPhone = str(fd, "emergencyPhone");
   const emergencyRelation = optStr(fd, "emergencyRelation");
-  const photo = str(fd, "photo");
   const signature = str(fd, "signature");
 
   if (fullName.split(/\s+/).length < 2)
@@ -71,8 +70,6 @@ export async function signWaiver(
   for (const s of WAIVER_SECTIONS)
     if (!bool(fd, `agree_${s.id}`))
       return { error: `Please read and tick "${s.title}".` };
-  if (photo !== "yes" && photo !== "no")
-    return { error: "Please choose yes or no for photos and video." };
   if (!validSignature(signature))
     return { error: "Please draw your signature in the box." };
 
@@ -132,7 +129,7 @@ export async function signWaiver(
       guardianPhone: isMinor ? guardianPhone : null,
       guardianEmail: isMinor ? guardianEmail : null,
       signature,
-      mediaConsent: photo === "yes",
+      mediaConsent: true, // 2026.4: photos & video are part of the agreement (section 5)
       ipAddress: ip,
       userAgent: h.get("user-agent")?.slice(0, 300) ?? null,
     });
@@ -173,7 +170,7 @@ export async function signWaiver(
             email,
             version: WAIVER_VERSION,
             isMinor,
-            mediaConsent: photo === "yes",
+            mediaConsent: true, // 2026.4: photos & video are part of the agreement (section 5)
           },
           team,
           new Date(),
@@ -192,7 +189,7 @@ export async function signWaiver(
             email: guardianEmail!,
             version: WAIVER_VERSION,
             isMinor,
-            mediaConsent: photo === "yes",
+            mediaConsent: true, // 2026.4: photos & video are part of the agreement (section 5)
             guardianName,
           },
           team,

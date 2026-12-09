@@ -52,8 +52,7 @@ export function waiverSignedMail(w: { fullName: string; email: string; version: 
       `• Signed by: ${w.fullName}${w.isMinor ? " (with parent/guardian)" : ""}`,
       `• Date: ${signedAt.toLocaleString("en-CA", { timeZone: LEAGUE.timeZone, dateStyle: "long", timeStyle: "short" })} (Halifax time)`,
       `• Waiver version: ${w.version}`,
-      `• Photos & video: ${w.mediaConsent ? "yes" : "no"}`,
-      `Shin pads are mandatory and referee decisions are final. Need a full copy of what you signed, or want to change your photo choice? Reply to this email.`,
+      `Shin pads are mandatory and referee decisions are final. Need a full copy of what you signed? Reply to this email.`,
     ],
     cta: { label: "See the fixtures", url: `${siteUrl()}/matches` },
   };

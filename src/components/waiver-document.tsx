@@ -1,7 +1,7 @@
 import type { Waiver } from "@/db/schema";
 import { LEAGUE } from "@/lib/league";
 import { formatFull } from "@/lib/time";
-import { PHOTO_CONSENT, WAIVER_TITLE, minorClauseFor, sectionsFor } from "@/lib/waiver";
+import { PHOTO_CONSENT, WAIVER_TITLE, hasPhotoChoice, minorClauseFor, sectionsFor } from "@/lib/waiver";
 
 /** Printable record of a signed waiver. */
 export function WaiverDocument({ waiver: w, teamName }: { waiver: Waiver; teamName: string }) {
@@ -21,7 +21,7 @@ export function WaiverDocument({ waiver: w, teamName }: { waiver: Waiver; teamNa
           ["Participant", w.fullName], ["Team", teamName], ["Date of birth", w.dateOfBirth], ["Email", w.email ?? "—"], ["Phone", w.phone ?? "—"],
           ["Emergency contact", `${w.emergencyName}${w.emergencyRelation ? ` (${w.emergencyRelation})` : ""} · ${w.emergencyPhone}`], ["Medical conditions", w.medicalNotes || "None disclosed"],
           ...(!["2026.1", "2026.2"].includes(w.version) ? [["Allergies", w.allergies || "None disclosed"], ["Medications", w.medications || "None disclosed"]] : []),
-          ["Photo & video consent", w.mediaConsent ? "Yes" : "No"],
+          ["Photo & video consent", hasPhotoChoice(w.version) ? (w.mediaConsent ? "Yes" : "No") : "Yes (part of the agreement)"],
           ...(w.isMinor && w.guardianRelation ? [["Parent / guardian", `${w.guardianName} (${w.guardianRelation}) · ${w.guardianPhone ?? ""} · ${w.guardianEmail ?? ""}`]] : []),
         ].map(([k, v]) => (
           <div key={k}><dt className="text-xs uppercase tracking-wider text-zinc-500">{k}</dt><dd className="font-medium">{v}</dd></div>
@@ -34,7 +34,7 @@ export function WaiverDocument({ waiver: w, teamName }: { waiver: Waiver; teamNa
             {s.body.map((b, i) => <p key={i} className="mt-1">{b}</p>)}
           </section>
         ))}
-        {w.version !== "2026.1" && (
+        {hasPhotoChoice(w.version) && (
           <section>
             <h2 className="font-bold text-zinc-900">Photo &amp; video (optional)</h2>
             <p className="mt-1">{w.mediaConsent ? "☑ " : "☐ "}{PHOTO_CONSENT}</p>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { signWaiver } from "@/app/waiver/actions";
 import { cn } from "@/lib/utils";
-import { MINOR_CLAUSE, PHOTO_CONSENT, WAIVER_SECTIONS } from "@/lib/waiver";
+import { MINOR_CLAUSE, WAIVER_SECTIONS } from "@/lib/waiver";
 import { ActionForm, Field, Submit } from "./forms";
 import { SignaturePad } from "./signature-pad";
 
@@ -20,7 +20,6 @@ const RELATIONS = ["Parent", "Partner / spouse", "Brother / sister", "Relative",
 export function WaiverForm({ token, defaults, preview = false }: { token: string; defaults: { name: string; dob: string; email: string; phone: string }; preview?: boolean }) {
   const [dob, setDob] = useState(defaults.dob);
   const [agreed, setAgreed] = useState<Record<string, boolean>>({});
-  const [photo, setPhoto] = useState<"yes" | "no" | null>(null);
   const minor = /^\d{4}-\d{2}-\d{2}$/.test(dob) && age(dob) < 19;
   const done = WAIVER_SECTIONS.filter((s) => agreed[s.id]).length;
   const today = new Date().toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "America/Halifax" });
@@ -34,7 +33,7 @@ export function WaiverForm({ token, defaults, preview = false }: { token: string
           <Field label="Full legal name" className="sm:col-span-2">
             <input className="input" name="fullName" defaultValue={defaults.name} required autoComplete="name" />
           </Field>
-          <Field label="Date of birth" hint={minor ? "Under 19: a parent or guardian signs too (step 5)." : undefined}>
+          <Field label="Date of birth" hint={minor ? "Under 19: a parent or guardian signs too (step 4)." : undefined}>
             <input className="input" type="date" name="dateOfBirth" value={dob} onChange={(e) => setDob(e.target.value)} required max={new Date().toISOString().slice(0, 10)} />
           </Field>
           <Field label="Mobile number">
@@ -114,28 +113,7 @@ export function WaiverForm({ token, defaults, preview = false }: { token: string
         </div>
       </Step>
 
-      <Step n={4} title="Photos & video" sub="Your choice. Saying no doesn't affect playing.">
-        <p className="text-sm leading-relaxed text-muted">{PHOTO_CONSENT}</p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {(
-            [
-              ["yes", "Yes, that's fine", "You may appear in league photos and clips."],
-              ["no", "No thanks", "We'll keep your photo off the site."],
-            ] as const
-          ).map(([v, t, d]) => (
-            <label key={v} className={cn("cursor-pointer rounded-2xl border p-4 transition", photo === v ? "border-gold bg-gold/10" : "border-line bg-surface-2 hover:border-line-2")}>
-              <input type="radio" name="photo" value={v} required className="sr-only" checked={photo === v} onChange={() => setPhoto(v)} />
-              <span className="flex items-center gap-2 font-semibold">
-                <span className={cn("grid size-5 place-items-center rounded-full border-2", photo === v ? "border-gold" : "border-line-2")}>{photo === v && <span className="size-2.5 rounded-full bg-gold" />}</span>
-                {t}
-              </span>
-              <span className="mt-1 block text-xs text-muted">{d}</span>
-            </label>
-          ))}
-        </div>
-      </Step>
-
-      <Step n={5} title="Sign" sub={`Signed electronically on ${today}.`}>
+      <Step n={4} title="Sign" sub={`Signed electronically on ${today}.`}>
         <SignaturePad name="signature" label="Your signature (draw with your finger)" />
         {minor && (
           <div className="mt-5 space-y-4 rounded-2xl border border-gold/40 bg-gold/5 p-5">

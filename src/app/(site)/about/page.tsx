@@ -18,7 +18,7 @@ export default function AboutPage() {
   return (
     <>
       <PageHeader eyebrow="About the league" title={<>Born on the <span className="text-gold">street</span></>}>
-        Wise SFL is a non-profit, community-run street football tournament organised by {LEAGUE.organizer} in {LEAGUE.city}.
+        Wise SFL is a community-run street football tournament in {LEAGUE.city}, organised by {LEAGUE.legal.name}, a registered non-profit society.
       </PageHeader>
       <div className="mx-auto max-w-7xl space-y-16 px-4 pt-12 sm:px-6">
         <section className="grid items-center gap-10 md:grid-cols-[1fr_1.3fr]">
@@ -41,6 +41,38 @@ export default function AboutPage() {
               </p>
             )}
           </div>
+        </section>
+
+        <section id="registered" className="card grid scroll-mt-24 items-center gap-8 p-6 sm:p-8 md:grid-cols-[1.3fr_1fr]">
+          <div>
+            <p className="eyebrow">Registered non-profit</p>
+            <h2 className="display mt-2 text-4xl">{LEAGUE.legal.name}</h2>
+            <p className="mt-3 text-muted">
+              The league is run by {LEAGUE.legal.name}, {LEAGUE.legal.form}. Registration fees go back into the tournament: facility bookings,
+              referees, equipment and prizes.
+            </p>
+            <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-subtle">Registry ID</dt>
+                <dd className="mt-0.5 font-semibold">{LEAGUE.legal.registryId}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-subtle">Incorporated</dt>
+                <dd className="mt-0.5 font-semibold">{LEAGUE.legal.incorporated}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-xs uppercase tracking-wider text-subtle">Registered with</dt>
+                <dd className="mt-0.5 font-semibold">Nova Scotia Registry of Joint Stock Companies</dd>
+              </div>
+            </dl>
+            <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Link href="/privacy" className="text-gold hover:text-gold-2">Privacy policy →</Link>
+              <Link href="/terms" className="text-gold hover:text-gold-2">Terms of use →</Link>
+            </p>
+          </div>
+          <a href={LEAGUE.legal.certificate} target="_blank" rel="noreferrer" className="group block overflow-hidden rounded-xl border border-line bg-white" title="View the certificate of incorporation">
+            <Image src={LEAGUE.legal.certificate} alt={`Certificate of Incorporation, ${LEAGUE.legal.name}, Registry ID ${LEAGUE.legal.registryId}`} width={1221} height={1531} className="h-auto w-full transition duration-300 group-hover:scale-[1.02]" sizes="(min-width: 768px) 35vw, 90vw" />
+          </a>
         </section>
 
         <section>

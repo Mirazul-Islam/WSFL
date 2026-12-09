@@ -67,7 +67,7 @@ export const HANDBOOK: RuleSection[] = [
     rules: [
       { title: "Disruptive conduct", text: "Teams that disrupt volunteers, opposing teams, referees or other individuals at the BMO Centre will be immediately dismissed from the tournament." },
       { title: "Zero tolerance", text: "Discriminatory or hateful language or behaviour, swearing, aggression and racism will result in immediate dismissal. Appeals will not be accepted." },
-      { title: "Incident reporting", text: "Such incidents will be reported to police and/or BMO and may result in a ban from the BMO Centre. Wise Group Non-profit reserves the right to pursue legal action against any player who commits assault." },
+      { title: "Incident reporting", text: "Such incidents will be reported to police and/or BMO and may result in a ban from the BMO Centre. The league reserves the right to pursue legal action against any player who commits assault." },
       { title: "Team accountability", text: "If a player is dismissed for misconduct, the team may be required to pay an additional charge of at least $100 to continue participating. Failure to pay will result in dismissal of the entire team. Teams are responsible for the actions of their players." },
       { title: "Expected conduct", text: "All teams are expected to demonstrate good sportsmanship, ethical conduct and respect toward everyone on the field and throughout the BMO facility." },
     ],

@@ -59,7 +59,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               </div>
             </div>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted">
-              A non-profit, community tournament run by {LEAGUE.organizer}. Scores, goals and cards update live on this site during every match.
+              A community tournament run by {LEAGUE.legal.name}, a registered non-profit society in Nova Scotia. Scores, goals and cards update live on this site during every match.
             </p>
           </div>
           <div>
@@ -85,8 +85,15 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </div>
         <div className="border-t border-line">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-subtle sm:px-6">
-            <span>© {new Date().getFullYear()} {LEAGUE.organizer}. All rights reserved.</span>
-            <Link href="/login" className="hover:text-fg">Captain &amp; staff login</Link>
+            <span>
+              © {new Date().getFullYear()} {LEAGUE.legal.name} · <Link href="/about#registered" className="hover:text-fg">Registered non-profit society, Nova Scotia · Registry ID {LEAGUE.legal.registryId}</Link>
+            </span>
+            <span className="flex flex-wrap gap-x-4 gap-y-1">
+              <Link href="/privacy" className="hover:text-fg">Privacy</Link>
+              <Link href="/terms" className="hover:text-fg">Terms</Link>
+              <Link href="/contact" className="hover:text-fg">Contact</Link>
+              <Link href="/login" className="hover:text-fg">Captain &amp; staff login</Link>
+            </span>
           </div>
         </div>
       </footer>

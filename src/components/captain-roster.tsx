@@ -95,7 +95,7 @@ export function CaptainRoster({
                 <input className="input" name="phone" type="tel" autoComplete="off" placeholder="902-555-0123" />
               </Field>
               <div className="col-span-6">
-                <ImageInput name="photo" label="Photo (optional)" round hint="A clear face photo. Only shown on the site if they agree to photos in their waiver." />
+                <ImageInput name="photo" label="Photo (optional)" round hint="A clear face photo. Shown on the site once they have signed their waiver." />
               </div>
             </div>
             {mailReady && roster.length > 0 && <input type="hidden" name="sendNow" value="on" />}
