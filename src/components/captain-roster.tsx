@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { captainAddPlayer, captainEmailAllUnsigned, captainEmailInvite, captainRemovePlayer, captainUpdatePlayer } from "@/app/captain/actions";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
+import { ImageInput } from "./image-input";
 import { ActionForm, Field, Submit } from "./forms";
 
 export type RosterPlayer = {
@@ -15,6 +16,7 @@ export type RosterPlayer = {
   position: string | null;
   phone: string | null;
   email: string | null;
+  photo: string | null;
   emailedAt: string | null;
   captain: boolean;
   signedAt: string | null;
@@ -41,6 +43,7 @@ export function CaptainRoster({
   max,
   hasCaptain,
   captainName,
+  captainEmail,
   mailReady,
 }: {
   token: string;
@@ -49,6 +52,7 @@ export function CaptainRoster({
   max: number;
   hasCaptain: boolean;
   captainName: string | null;
+  captainEmail: string | null;
   mailReady: boolean;
 }) {
   const message = (p: RosterPlayer) =>
@@ -84,12 +88,15 @@ export function CaptainRoster({
                   ))}
                 </select>
               </Field>
-              <Field label="Their mobile (optional)" className="col-span-6 sm:col-span-3" hint="To send their link by WhatsApp or text.">
+              <Field label="Email" className="col-span-6 sm:col-span-3" hint={mailReady ? "We email them their waiver link." : "For their waiver link and league updates."}>
+                <input className="input" name="email" type="email" required autoComplete="off" placeholder="name@email.com" defaultValue={roster.length === 0 ? (captainEmail ?? "") : ""} />
+              </Field>
+              <Field label="Mobile (optional)" className="col-span-6 sm:col-span-3" hint="To send their link by WhatsApp or text.">
                 <input className="input" name="phone" type="tel" autoComplete="off" placeholder="902-555-0123" />
               </Field>
-              <Field label="Their email (optional)" className="col-span-6 sm:col-span-3" hint={mailReady ? "We email them their link for you." : "Saved for league updates."}>
-                <input className="input" name="email" type="email" autoComplete="off" placeholder="name@email.com" />
-              </Field>
+              <div className="col-span-6">
+                <ImageInput name="photo" label="Photo (optional)" round hint="A clear face photo. Only shown on the site if they agree to photos in their waiver." />
+              </div>
             </div>
             {mailReady && roster.length > 0 && <input type="hidden" name="sendNow" value="on" />}
             {!hasCaptain && (
@@ -160,9 +167,17 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
   return (
     <li className={cn("overflow-hidden rounded-2xl border bg-surface", p.signedAt ? "border-win/25" : "border-line")}>
       <div className="flex items-center gap-3 p-3 sm:p-4">
-        <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl font-display text-2xl", p.signedAt ? "bg-win/15 text-green-400" : "bg-surface-3 text-fg")}>
-          {p.number ?? "–"}
-        </span>
+        {p.photo ? (
+          <span className="relative size-12 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.photo} alt="" className={cn("size-12 rounded-xl object-cover ring-2", p.signedAt ? "ring-win/40" : "ring-line-2")} />
+            {p.number != null && <span className="absolute -bottom-1 -right-1 grid min-w-5 place-items-center rounded-md bg-ink px-1 font-display text-sm leading-5 text-fg ring-1 ring-line-2">{p.number}</span>}
+          </span>
+        ) : (
+          <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl font-display text-2xl", p.signedAt ? "bg-win/15 text-green-400" : "bg-surface-3 text-fg")}>
+            {p.number ?? "–"}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 truncate font-semibold">
             {p.firstName} {p.lastName}
@@ -247,14 +262,17 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
               </Field>
               {!p.signedAt && (
                 <>
-                  <Field label="Their mobile" className="col-span-6 sm:col-span-3">
-                    <input className="input" name="phone" type="tel" defaultValue={p.phone ?? ""} />
+                  <Field label="Email" className="col-span-6 sm:col-span-3">
+                    <input className="input" name="email" type="email" required defaultValue={p.email ?? ""} />
                   </Field>
-                  <Field label="Their email" className="col-span-6 sm:col-span-3">
-                    <input className="input" name="email" type="email" defaultValue={p.email ?? ""} />
+                  <Field label="Mobile (optional)" className="col-span-6 sm:col-span-3">
+                    <input className="input" name="phone" type="tel" defaultValue={p.phone ?? ""} />
                   </Field>
                 </>
               )}
+              <div className="col-span-6">
+                <ImageInput name="photo" label="Photo (optional)" initial={p.photo} round />
+              </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Submit variant="ghost">Save</Submit>

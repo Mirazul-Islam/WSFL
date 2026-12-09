@@ -1,12 +1,25 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Picks an image, downsizes it in the browser and submits it as a small data URL (no file storage needed). */
-export function ImageInput({ name, initial, size = 320, label = "Photo", round = false }: { name: string; initial?: string | null; size?: number; label?: string; round?: boolean }) {
+export function ImageInput({ name, initial, size = 320, label = "Photo", round = false, hint }: { name: string; initial?: string | null; size?: number; label?: string; round?: boolean; hint?: string }) {
   const [value, setValue] = useState(initial ?? "");
   const [err, setErr] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const hidden = useRef<HTMLInputElement>(null);
+  // When the surrounding form is reset (e.g. after "Add to roster"), clear the picked image too.
+  useEffect(() => {
+    const form = hidden.current?.form;
+    if (!form) return;
+    const onReset = () => {
+      setValue(initial ?? "");
+      setErr("");
+      if (file.current) file.current.value = "";
+    };
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [initial]);
 
   async function onPick(f: File | undefined) {
     setErr("");
@@ -50,7 +63,8 @@ export function ImageInput({ name, initial, size = 320, label = "Photo", round =
         </div>
       </div>
       <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => onPick(e.target.files?.[0])} />
-      <input type="hidden" name={name} value={value} />
+      <input ref={hidden} type="hidden" name={name} value={value} />
+      {hint && !err && <p className="mt-1 text-xs text-subtle">{hint}</p>}
       {err && <p className="mt-1 text-xs text-red-300">{err}</p>}
     </div>
   );

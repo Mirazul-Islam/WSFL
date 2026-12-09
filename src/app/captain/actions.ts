@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { lineups, matchEvents, matches, players, teams, waivers } from "@/db/schema";
 import { FORMATIONS, STARTERS } from "@/lib/formations";
+import { validImage } from "@/lib/images";
 import { audit } from "@/lib/auth";
 import { LEAGUE } from "@/lib/league";
 import { sendEach, sendMail, validEmail } from "@/lib/mail";
@@ -90,6 +91,14 @@ export async function captainAddPlayer(
     };
   if (p.email === "invalid")
     return { error: "That email address doesn't look right." };
+  if (!p.email)
+    return { error: "Add their email: it's how they get their waiver link and league updates." };
+  let photo: string | null;
+  try {
+    photo = validImage(optStr(fd, "photo"), 300, false);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
 
   const roster = await db.query.players.findMany({
     where: eq(players.teamId, team.id),
@@ -112,7 +121,7 @@ export async function captainAddPlayer(
       .where(eq(players.teamId, team.id));
   const [created] = await db
     .insert(players)
-    .values({ ...p, teamId: team.id, isCaptain, waiverToken: newToken() })
+    .values({ ...p, email: p.email, photo, teamId: team.id, isCaptain, waiverToken: newToken() })
     .returning();
   await audit(null, "captain.player_added", {
     teamId: team.id,
@@ -160,6 +169,16 @@ export async function captainUpdatePlayer(
     };
   if (p.email === "invalid")
     return { error: "That email address doesn't look right." };
+  if (!player.waiver && !p.email)
+    return { error: "Add their email: it's how they get their waiver link and league updates." };
+  let photo: string | null = player.photo;
+  if (fd.has("photo")) {
+    try {
+      photo = validImage(optStr(fd, "photo"), 300, false);
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  }
   if (await numberTaken(team.id, p.jerseyNumber, player.id))
     return { error: `Number ${p.jerseyNumber} is already taken on your team.` };
 
@@ -178,6 +197,7 @@ export async function captainUpdatePlayer(
       position: p.position,
       phone: p.phone ?? player.phone,
       email: player.waiver ? player.email : p.email,
+      photo,
     })
     .where(eq(players.id, player.id));
   await audit(null, "captain.player_updated", { teamId: team.id, playerId });
@@ -321,4 +341,24 @@ export async function captainSaveLineup(
   await audit(null, "captain.lineup_saved", { teamId: team.id, matchId: match.id, starters: picked.length, bench: bench.length });
   revalidatePath("/", "layout");
   return { ok: picked.length < STARTERS ? `Saved with ${STARTERS - picked.length} empty place${STARTERS - picked.length === 1 ? "" : "s"}.` : "Lineup saved." };
+}
+
+/** Captain: set or remove the team logo (shown on the site, fixtures and share images). */
+export async function captainSaveLogo(
+  token: string,
+  _: ActionResult,
+  fd: FormData,
+): Promise<ActionResult> {
+  const team = await teamFor(token);
+  if (!team) return { error: "This captain link is no longer valid." };
+  let logo: string | null;
+  try {
+    logo = validImage(optStr(fd, "logo"), 400, false);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  await db.update(teams).set({ logo }).where(eq(teams.id, team.id));
+  await audit(null, logo ? "captain.logo_set" : "captain.logo_removed", { teamId: team.id, team: team.name });
+  revalidatePath("/", "layout");
+  return { ok: logo ? "Logo saved. It now shows everywhere your team appears." : "Logo removed." };
 }

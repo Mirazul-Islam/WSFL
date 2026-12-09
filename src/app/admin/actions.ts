@@ -14,6 +14,7 @@ import { getStandings, recalcScore } from "@/lib/queries";
 import { mailReady, sendMail } from "@/lib/mail";
 import { makeResetToken } from "@/lib/reset-token";
 import { newPassword } from "@/lib/temp-password";
+import { validImage } from "@/lib/images";
 import { newPasswordMail } from "@/lib/mail-templates";
 import { importWinter2026 } from "@/lib/schedule-2026";
 import { ageOn, localToUtc, parseLocalInput } from "@/lib/time";
@@ -21,12 +22,6 @@ import { bool, initials, optInt, optStr, str, token, type ActionResult } from "@
 
 const refresh = () => revalidatePath("/", "layout");
 
-function validImage(v: string | null, maxKb = 400) {
-  if (!v) return null;
-  if (!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(v)) throw new Error("Unsupported image format");
-  if (v.length > maxKb * 1024 * 1.37) throw new Error("Image is too large");
-  return v;
-}
 
 // =============================================================== seasons & groups
 

@@ -7,6 +7,9 @@ import { CaptainRoster, type RosterPlayer } from "@/components/captain-roster";
 import { CopyButton } from "@/components/copy-button";
 import { Countdown } from "@/components/countdown";
 import { LineupBuilder, type LineupMatch, type LineupPlayer, type SavedLineup } from "@/components/lineup-builder";
+import { ActionForm, Submit } from "@/components/forms";
+import { ImageInput } from "@/components/image-input";
+import { captainSaveLogo } from "@/app/captain/actions";
 import { TeamBadge } from "@/components/team-badge";
 import { LEAGUE, STAGE_LABEL, siteUrl } from "@/lib/league";
 import { mailReady } from "@/lib/mail";
@@ -50,6 +53,7 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
     position: p.position,
     phone: p.phone,
     email: p.email,
+    photo: p.photo,
     emailedAt: p.inviteSentAt ? formatFull(p.inviteSentAt) : null,
     captain: p.isCaptain,
     signedAt: p.waiver ? formatFull(p.waiver.signedAt) : null,
@@ -57,7 +61,7 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
   }));
   const signed = roster.filter((p) => p.signedAt).length;
   const { min, max } = LEAGUE.roster;
-  const tab: Tab = sp.tab === "squad" || sp.tab === "players" ? sp.tab : roster.length === 0 ? "players" : "overview";
+  const tab: Tab = sp.tab === "squad" || sp.tab === "players" ? sp.tab : "overview";
   const base = `/captain/${token}`;
   const opp = (m: MatchWithTeams) => (m.homeTeamId === team.id ? (m.awayTeam?.name ?? m.awayLabel ?? "TBD") : (m.homeTeam?.name ?? m.homeLabel ?? "TBD"));
   const oppTeam = (m: MatchWithTeams) => (m.homeTeamId === team.id ? m.awayTeam : m.homeTeam);
@@ -93,6 +97,16 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
 
       {tab === "overview" && (
         <div className="space-y-6">
+          {roster.length === 0 && (
+            <Link href="?tab=players" className="flex items-center gap-4 rounded-2xl border border-gold/40 bg-gold/10 p-5 transition hover:bg-gold/15">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold font-display text-xl text-ink">1</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-gold">Start here: add your players</span>
+                <span className="mt-0.5 block text-sm text-muted">Add yourself first, then your teammates. Each one gets a personal waiver link to sign.</span>
+              </span>
+              <span className="btn-gold btn-sm hidden shrink-0 sm:inline-flex">Add players →</span>
+            </Link>
+          )}
           {/* Next match */}
           {next ? (
             <section className="card overflow-hidden">
@@ -237,6 +251,15 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
             )}
           </section>
 
+          <section className="card p-5">
+            <h2 className="font-semibold">Team logo</h2>
+            <p className="mt-1 text-xs text-muted">Shows on the website, fixtures, match pages and share images. A square image on a plain background works best.</p>
+            <ActionForm action={captainSaveLogo.bind(null, token)} className="mt-4 flex flex-wrap items-end gap-4">
+              <ImageInput name="logo" label="Logo" initial={team.logo} size={256} />
+              <Submit variant="ghost" pendingText="Saving…">Save logo</Submit>
+            </ActionForm>
+          </section>
+
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted">Your public team page:</span>
             <CopyButton text={`${siteUrl()}/teams/${team.id}`} label="Copy link" />
@@ -303,7 +326,7 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
           {roster.length < 3 && (
             <ol className="grid gap-2 sm:grid-cols-3">
               {[
-                ["Add your players", "Name and shirt number. Add a mobile or email to send their link."],
+                ["Add your players", "Name and email. Shirt number, mobile and photo are optional."],
                 ["Send each player their link", "Every player has their own private link. Nobody can sign for someone else."],
                 ["They sign on their phone", "About 2 minutes. You'll see a ✓ here as soon as they're done."],
               ].map(([t, d], i) => (
@@ -325,6 +348,7 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
             max={max}
             hasCaptain={roster.some((p) => p.captain)}
             captainName={team.captainName}
+            captainEmail={team.contactEmail}
             mailReady={mailReady()}
           />
         </div>
