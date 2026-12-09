@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { createCaptainLogins, importCaptainEmails } from "@/app/admin/email-actions";
+import { ResetPassword } from "@/components/reset-password";
 import { ActionForm, Submit } from "@/components/forms";
 import { AdminHeader, Panel } from "@/components/staff-shell";
 import { mailReady, validEmail } from "@/lib/mail";
@@ -81,7 +82,10 @@ export default async function AdminTeams() {
                 <span className="min-w-0 flex-1 font-medium">{t.name}</span>
                 <span className="text-xs text-muted">{l?.email ?? t.contactEmail ?? "no captain email"}</span>
                 {l ? (
-                  <span className="pill bg-win/10 text-green-400">{l.lastLoginAt ? "Logged in ✓" : "Login ready"}</span>
+                  <>
+                    <span className="pill bg-win/10 text-green-400">{l.lastLoginAt ? "Logged in ✓" : "Login ready"}</span>
+                    <ResetPassword id={l.id} compact />
+                  </>
                 ) : validEmail(t.contactEmail) ? (
                   <span className="pill bg-amber-500/15 text-amber-300">No login yet</span>
                 ) : (

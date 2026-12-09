@@ -95,3 +95,20 @@ export function captainLoginMail(team: Pick<Team, "name" | "captainName" | "capt
     footnote: "Keep these details to yourself: anyone with them can change your roster.",
   };
 }
+
+/** An admin reset someone's password. */
+export function newPasswordMail(name: string, email: string, password: string): Mail {
+  return {
+    to: email,
+    subject: "Your new Wise SFL password",
+    heading: `Hi ${first(name)}, your password was reset`,
+    lines: [
+      "The league has set a new password for your Wise SFL login:",
+      `• Email: ${email}`,
+      `• Password: ${password}`,
+      `Want to choose your own? Use "Forgot your password?" on the login page.`,
+    ],
+    cta: { label: "Log in", url: `${siteUrl()}/login` },
+    footnote: "If you didn't ask for this, reply to this email.",
+  };
+}

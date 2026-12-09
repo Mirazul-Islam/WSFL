@@ -13,6 +13,8 @@ import { LEAGUE, siteUrl } from "@/lib/league";
 import { getStandings, recalcScore } from "@/lib/queries";
 import { mailReady, sendMail } from "@/lib/mail";
 import { makeResetToken } from "@/lib/reset-token";
+import { newPassword } from "@/lib/temp-password";
+import { newPasswordMail } from "@/lib/mail-templates";
 import { importWinter2026 } from "@/lib/schedule-2026";
 import { ageOn, localToUtc, parseLocalInput } from "@/lib/time";
 import { bool, initials, optInt, optStr, str, token, type ActionResult } from "@/lib/utils";
@@ -540,4 +542,26 @@ export async function importOfficialSchedule(): Promise<ActionResult> {
   await audit(me.id, "schedule.import_winter_2026", r);
   refresh();
   return { ok: r.teamsCreated || r.matchesCreated ? `Imported ${r.teamsCreated} teams and ${r.matchesCreated} matches.` : "Everything was already imported — nothing changed." };
+}
+
+/** Admin: give any account (admin, referee or captain) a new password, shown once and optionally emailed. */
+export async function resetUserPassword(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const id = Number(fd.get("id"));
+  const u = await db.query.users.findFirst({ where: eq(users.id, id) });
+  if (!u) return { error: "Account not found." };
+  const password = newPassword();
+  await db.update(users).set({ passwordHash: await hashPassword(password), active: true }).where(eq(users.id, id));
+  await audit(me.id, "user.passwordReset", { id, email: u.email });
+  let sent = "";
+  if (bool(fd, "email")) {
+    if (!mailReady()) sent = "\nEmail isn't set up yet, so send it to them yourself.";
+    else {
+      const r = await sendMail(newPasswordMail(u.name, u.email, password)).then((x) => "ok" in x, () => false);
+      sent = r ? `\nAlso emailed to ${u.email}.` : "\nThe email didn't send, so send it to them yourself.";
+    }
+  }
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/teams");
+  return { ok: `New password for ${u.email}:\n${password}\nCopy it now: it won't be shown again. Their old password no longer works.${sent}` };
 }

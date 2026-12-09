@@ -1,5 +1,6 @@
 "use client";
 
+import { safely } from "@/lib/net";
 import { useEffect, useState, useTransition } from "react";
 import { captainAddPlayer, captainEmailAllUnsigned, captainEmailInvite, captainRemovePlayer, captainUpdatePlayer } from "@/app/captain/actions";
 import { cn } from "@/lib/utils";
@@ -136,7 +137,7 @@ function EmailAll({ token, n }: { token: string; n: number }) {
         className="btn-gold btn-sm"
         onClick={() => {
           if (!window.confirm(`Email ${n} player${n === 1 ? "" : "s"} who haven't signed their personal waiver link?`)) return;
-          start(async () => setMsg((await captainEmailAllUnsigned(token)) ?? null));
+          start(async () => setMsg((await safely(() => captainEmailAllUnsigned(token))) ?? null));
         }}
       >
         {pending ? "Sending…" : `✉ Email all unsigned (${n})`}
@@ -201,7 +202,7 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
               disabled={pending}
               className="btn-ghost btn-sm"
               title={p.email}
-              onClick={() => start(async () => setMailMsg((await captainEmailInvite(token, p.id)) ?? null))}
+              onClick={() => start(async () => setMailMsg((await safely(() => captainEmailInvite(token, p.id))) ?? null))}
             >
               {pending ? "Sending…" : "✉ Email"}
             </button>
@@ -265,7 +266,7 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
                   onClick={() => {
                     if (!window.confirm(`Remove ${p.firstName} ${p.lastName} from the roster? Their link will stop working.`)) return;
                     start(async () => {
-                      const r = await captainRemovePlayer(token, p.id);
+                      const r = await safely(() => captainRemovePlayer(token, p.id));
                       setError(r?.error ?? null);
                     });
                   }}

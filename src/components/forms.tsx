@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionResult } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { safely } from "@/lib/net";
 
 type Action = (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
 
@@ -21,7 +22,7 @@ export function ActionForm({
   resetOnSuccess?: boolean;
   confirm?: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction] = useActionState((prev: ActionResult, fd: FormData) => safely(() => action(prev, fd)), null);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state?.ok && resetOnSuccess) ref.current?.reset();
@@ -75,7 +76,7 @@ export function ActionButton({
   confirm?: string;
   variant?: "gold" | "ghost" | "danger";
 }) {
-  const [state, formAction] = useActionState(async () => (await action()) ?? null, null);
+  const [state, formAction] = useActionState(async () => (await safely(action)) ?? null, null);
   return (
     <form
       action={formAction}

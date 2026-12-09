@@ -1,5 +1,6 @@
 "use client";
 
+import { safely } from "@/lib/net";
 import { useMemo, useState, useTransition } from "react";
 import { captainSaveLineup } from "@/app/captain/actions";
 import { FORMATIONS, STARTERS, slotsFor } from "@/lib/formations";
@@ -101,7 +102,7 @@ export function LineupBuilder({
 
   const save = () =>
     start(async () => {
-      const r = await captainSaveLineup(token, { matchId, ...lu });
+      const r = await safely(() => captainSaveLineup(token, { matchId, ...lu }));
       setMsg(r);
       if (r?.ok) {
         setSavedMap((m) => ({ ...m, [matchId]: lu }));

@@ -2,6 +2,7 @@ import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { saveUser } from "@/app/admin/actions";
+import { ResetPassword } from "@/components/reset-password";
 import { ActionForm, Field, Submit } from "@/components/forms";
 import { mailReady } from "@/lib/mail";
 import { AdminHeader, Panel } from "@/components/staff-shell";
@@ -33,7 +34,7 @@ export default async function Users() {
       </Panel>
       <div className="space-y-3">
         {list.map((u) => (
-          <details key={u.id} className="card group">
+          <details key={u.id} id={`u-${u.id}`} className="card group scroll-mt-24">
             <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-5 py-4">
               <span className="grid size-9 place-items-center rounded-full bg-surface-3 text-sm font-bold">{u.name[0]}</span>
               <span className="flex-1">
@@ -45,6 +46,11 @@ export default async function Users() {
               <span className="text-xs text-subtle group-open:hidden">Edit ▾</span>
             </summary>
             <div className="border-t border-line p-5"><UserForm user={u} teams={teamList} /></div>
+            <div className="border-t border-line p-5">
+              <p className="text-sm font-semibold">Reset password</p>
+              <p className="mt-1 text-xs text-muted">Makes a new password (like <span className="font-mono">chip-derby-6722</span>) and shows it to you once. Their old password stops working.</p>
+              <ResetPassword id={u.id} />
+            </div>
           </details>
         ))}
       </div>
@@ -74,7 +80,7 @@ function UserForm({ user, teams }: { user?: typeof users.$inferSelect; teams: { 
         </select>
       </Field>
       <Field
-        label={user ? "Reset password (optional)" : invite ? "Password (optional)" : "Password"}
+        label={user ? "Or type a new password yourself" : invite ? "Password (optional)" : "Password"}
         hint={invite ? "Leave blank and we'll email them a link to choose their own." : "At least 8 characters."}
       >
         <input className="input" type="password" name="password" autoComplete="new-password" minLength={8} required={!user && !invite} />

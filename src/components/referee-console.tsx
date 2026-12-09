@@ -1,5 +1,6 @@
 "use client";
 
+import { safely } from "@/lib/net";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addMatchEvent, matchControl, removeMatchEvent, removeMatchEvents, savePenalties, saveReport, type Control } from "@/app/referee/actions";
@@ -81,7 +82,7 @@ export function RefereeConsole({ m, isAdmin }: { m: ConsoleMatch; isAdmin: boole
 
   const run = (fn: () => Promise<{ ok?: string; error?: string; undo?: number[] } | void>, label?: string) =>
     start(async () => {
-      const r = await fn();
+      const r = await safely(fn);
       if (r?.error) setError(r.error);
       else {
         setError(null);

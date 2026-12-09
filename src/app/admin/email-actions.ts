@@ -6,11 +6,11 @@ import { db } from "@/db";
 import { contactMessages, players, teams, users, type Team } from "@/db/schema";
 import { audit, hashPassword, requireAdmin } from "@/lib/auth";
 import { siteUrl } from "@/lib/league";
+import { newPassword } from "@/lib/temp-password";
 import { leagueInbox, mailReady, sendEach, sendMail, validEmail, type Mail } from "@/lib/mail";
 import { getActiveSeason } from "@/lib/queries";
 import { str, type ActionResult } from "@/lib/utils";
 import { captainLinkMail, captainLoginMail, waiverInviteMail } from "@/lib/mail-templates";
-import { randomInt } from "node:crypto";
 
 export type Audience = "captains" | "players" | "unsigned";
 
@@ -165,10 +165,6 @@ export async function importCaptainEmails(_: ActionResult, fd: FormData): Promis
       (missing.length ? ` Still no captain email: ${missing.join(", ")}.` : ""),
   };
 }
-
-const WORDS = ["goal", "pitch", "boots", "volley", "header", "corner", "keeper", "striker", "winger", "tackle", "derby", "trophy", "rocket", "panna", "nutmeg", "rabona", "chip", "curl", "bicycle", "captain", "eagle", "falcon", "lion", "tiger", "shadow", "storm", "thunder", "flash", "blaze", "comet"];
-/** Easy to read out over WhatsApp, hard to guess: word-word-1234. */
-const newPassword = () => `${WORDS[randomInt(WORDS.length)]}-${WORDS[randomInt(WORDS.length)]}-${randomInt(1000, 10000)}`;
 
 /** Create a captain (team) login for each team that has a captain email but no login yet. Returns a report with the passwords. */
 async function createLogins(teamRows: (Team & { season?: { name: string } | null })[], send: boolean) {
