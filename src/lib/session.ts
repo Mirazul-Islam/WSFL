@@ -5,7 +5,7 @@ import type { Role } from "@/db/schema";
 export const SESSION_COOKIE = "sfl_session";
 export const SESSION_DAYS = 14;
 
-export type SessionPayload = { uid: number; role: Role; name: string };
+export type SessionPayload = { uid: number; role: Role; name: string; /** captain who also referees */ ref?: boolean };
 
 function secret() {
   const s = process.env.AUTH_SECRET;

@@ -113,3 +113,22 @@ export function newPasswordMail(name: string, email: string, password: string): 
     footnote: "If you didn't ask for this, reply to this email.",
   };
 }
+
+/** A referee's login and/or the games they've been given. `password` only for a brand-new account. */
+export function refereeScheduleMail(name: string, email: string, password: string | null, games: string[], alsoCaptain = false): Mail {
+  return {
+    to: email,
+    subject: password ? "Your Wise SFL referee login and games" : "Your Wise SFL referee games",
+    heading: `Hi ${first(name)}, thanks for refereeing!`,
+    lines: [
+      ...(password
+        ? ["Your referee login is ready. On matchday, log in on your phone to run the clock and record goals and cards.", `• Email: ${email}`, `• Password: ${password}`]
+        : [alsoCaptain ? "Your captain login now opens the referee console too: same email, same password." : "Your games are in the referee console when you log in."]),
+      games.length ? "Your games:" : "You don't have any games yet; the league will add them soon.",
+      ...games.map((g) => `• ${g}`),
+      "The first time you log in there's a 2-minute video showing how everything works, and the Laws of the Game are one tap away.",
+    ],
+    cta: { label: "Open the referee console", url: `${siteUrl()}/referee` },
+    footnote: password ? 'Keep these details to yourself. Want your own password? Use "Forgot your password?" on the login page.' : "Can't make one of these? Tell the league as early as you can.",
+  };
+}

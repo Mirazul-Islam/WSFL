@@ -11,6 +11,7 @@ export default async function RefereeLayout({ children }: { children: React.Reac
     { href: "/referee/laws", label: "Laws of the Game" },
   ];
   if (user.role === "admin") items.push({ href: "/admin", label: "← Admin console" });
+  if (user.role === "team") items.push({ href: "/my-team", label: "My team" });
   return (
     <StaffShell user={user} items={items} area="Referee">
       {children}

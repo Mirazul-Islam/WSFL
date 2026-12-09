@@ -12,6 +12,7 @@ import { ImageInput } from "@/components/image-input";
 import { captainSaveLogo } from "@/app/captain/actions";
 import { TeamBadge } from "@/components/team-badge";
 import { LEAGUE, STAGE_LABEL, siteUrl } from "@/lib/league";
+import { getCurrentUser } from "@/lib/auth";
 import { mailReady } from "@/lib/mail";
 import { getMatches, getStandings, isLive, type MatchWithTeams } from "@/lib/queries";
 import { formatFull, kickoffDateTime } from "@/lib/time";
@@ -66,6 +67,8 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
   const opp = (m: MatchWithTeams) => (m.homeTeamId === team.id ? (m.awayTeam?.name ?? m.awayLabel ?? "TBD") : (m.homeTeam?.name ?? m.homeLabel ?? "TBD"));
   const oppTeam = (m: MatchWithTeams) => (m.homeTeamId === team.id ? m.awayTeam : m.homeTeam);
   const matchUrl = (m: MatchWithTeams) => `${siteUrl()}/matches/${m.id}`;
+  const viewer = await getCurrentUser();
+  const alsoReferee = !!viewer?.canReferee && viewer.teamId === team.id;
 
   return (
     <div className="space-y-6">
@@ -78,6 +81,11 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
             {table && me ? `${ordinal(pos + 1)} in ${table.group.name === "League" ? "the league" : `Group ${table.group.name}`} · ${me.points} pts` : team.captainName ? `Captain: ${team.captainName}` : ""}
           </p>
         </div>
+        {alsoReferee && (
+          <Link href="/referee" className="btn-ghost btn-sm ml-auto shrink-0">
+            Referee console →
+          </Link>
+        )}
       </div>
 
       {/* Tabs */}

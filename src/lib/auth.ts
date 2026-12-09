@@ -12,7 +12,7 @@ export const hashPassword = (pw: string) => bcrypt.hash(pw, 10);
 export const checkPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
 
 export async function startSession(user: User) {
-  const token = await signSession({ uid: user.id, role: user.role, name: user.name });
+  const token = await signSession({ uid: user.id, role: user.role, name: user.name, ref: user.canReferee || undefined });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -44,7 +44,15 @@ export async function requireRole(...roles: Role[]): Promise<User> {
 }
 
 export const requireAdmin = () => requireRole("admin");
-export const requireReferee = () => requireRole("referee");
+/** Referees, admins, and captains who also referee. */
+export const canReferee = (u: Pick<User, "role" | "canReferee">) => u.role === "admin" || u.role === "referee" || u.canReferee;
+
+export async function requireReferee(): Promise<User> {
+  const u = await getCurrentUser();
+  if (!u) redirect("/login");
+  if (!canReferee(u)) redirect("/login?denied=1");
+  return u;
+}
 
 export async function audit(userId: number | null, action: string, details?: unknown) {
   try {

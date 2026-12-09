@@ -13,6 +13,8 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: text("role").$type<Role>().notNull().default("referee"),
   teamId: integer("team_id"), // reserved for team-manager logins
+  /** A captain (role "team") who also referees: opens the referee console with the same login. */
+  canReferee: boolean("can_referee").notNull().default(false),
   phone: text("phone"),
   active: boolean("active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),

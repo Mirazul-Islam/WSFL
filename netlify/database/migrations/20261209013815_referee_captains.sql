@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "can_referee" boolean DEFAULT false NOT NULL;

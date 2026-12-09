@@ -64,6 +64,13 @@
       "when": 1796778116335,
       "tag": "20261209010156_referee_tutorial",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796780295547,
+      "tag": "20261209013815_referee_captains",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
@@ -19,7 +19,7 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
   const [teamList, groupList, refs] = await Promise.all([
     getTeams(m.seasonId),
     getGroups(m.seasonId),
-    db.query.users.findMany({ where: inArray(users.role, ["referee", "admin"]), columns: { id: true, name: true, active: true } }),
+    db.query.users.findMany({ where: or(inArray(users.role, ["referee", "admin"]), eq(users.canReferee, true)), columns: { id: true, name: true, active: true } }),
   ]);
   const home = m.homeTeam?.name ?? m.homeLabel ?? "Home";
   const away = m.awayTeam?.name ?? m.awayLabel ?? "Away";

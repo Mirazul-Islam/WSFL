@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { MatchForm } from "@/components/admin-forms";
@@ -13,7 +13,7 @@ export default async function NewMatch() {
   const [teamList, groupList, refs] = await Promise.all([
     getTeams(season.id),
     getGroups(season.id),
-    db.query.users.findMany({ where: inArray(users.role, ["referee", "admin"]), columns: { id: true, name: true, active: true } }),
+    db.query.users.findMany({ where: or(inArray(users.role, ["referee", "admin"]), eq(users.canReferee, true)), columns: { id: true, name: true, active: true } }),
   ]);
   return (
     <div className="max-w-4xl">
