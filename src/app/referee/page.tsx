@@ -26,7 +26,13 @@ export default async function RefereeHome() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <AdminHeader title={`Hi, ${me.name.split(" ")[0]}`} sub={me.role === "admin" ? "As an admin you can run any match." : "Your assigned matches. Tap one to open the live console."} />
-      <RefereeTutorial autoOpen={me.role === "referee" && !me.tutorialSeenAt} />
+      <div className="flex flex-wrap gap-2">
+        <RefereeTutorial autoOpen={me.role === "referee" && !me.tutorialSeenAt} />
+        <Link href="/referee/laws" className="btn-ghost btn-sm inline-flex items-center gap-2">
+          <span className="grid size-5 place-items-center rounded-full bg-surface-3 text-[11px]" aria-hidden>§</span>
+          Laws of the Game
+        </Link>
+      </div>
       <Group title="Live now" ms={live} highlight />
       <Group title="Today" ms={todays} />
       <Group title="Upcoming" ms={upcoming} />

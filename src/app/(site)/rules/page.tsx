@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Handbook, RulesDeck, type DeckCard } from "@/components/rules-deck";
 import { HANDBOOK } from "@/lib/handbook";
@@ -67,6 +68,15 @@ export default async function RulesPage() {
           </div>
           <RulesDeck cards={cards} />
         </section>
+
+        <Link href="/laws" className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-gold/30 bg-gradient-to-r from-gold/15 to-transparent p-5 transition hover:border-gold/60 sm:p-6">
+          <div>
+            <p className="eyebrow">On the pitch</p>
+            <p className="display mt-1 text-3xl">Laws of the game</p>
+            <p className="mt-1 text-sm text-muted">All 17 laws our referees use: fouls and cards, free kicks, penalties, corners and restarts.</p>
+          </div>
+          <span className="btn-gold">Read the laws →</span>
+        </Link>
 
         <section>
           <div className="mb-2">

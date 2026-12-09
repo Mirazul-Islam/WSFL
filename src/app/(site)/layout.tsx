@@ -70,6 +70,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
                   <Link href={n.href} className="hover:text-fg">{n.label}</Link>
                 </li>
               ))}
+              <li>
+                <Link href="/laws" className="hover:text-fg">Laws of the Game</Link>
+              </li>
             </ul>
           </div>
           <div>
@@ -89,6 +92,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               © {new Date().getFullYear()} {LEAGUE.legal.name} · <Link href="/about#registered" className="hover:text-fg">Registered non-profit society, Nova Scotia · Registry ID {LEAGUE.legal.registryId}</Link>
             </span>
             <span className="flex flex-wrap gap-x-4 gap-y-1">
+              <Link href="/laws" className="hover:text-fg">Laws of the Game</Link>
               <Link href="/privacy" className="hover:text-fg">Privacy</Link>
               <Link href="/terms" className="hover:text-fg">Terms</Link>
               <Link href="/contact" className="hover:text-fg">Contact</Link>

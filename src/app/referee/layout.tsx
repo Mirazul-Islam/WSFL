@@ -6,7 +6,10 @@ export const metadata = { title: { default: "Referee", template: "%s · Referee 
 
 export default async function RefereeLayout({ children }: { children: React.ReactNode }) {
   const user = await requireReferee();
-  const items = [{ href: "/referee", label: "My matches" }];
+  const items = [
+    { href: "/referee", label: "My matches" },
+    { href: "/referee/laws", label: "Laws of the Game" },
+  ];
   if (user.role === "admin") items.push({ href: "/admin", label: "← Admin console" });
   return (
     <StaffShell user={user} items={items} area="Referee">

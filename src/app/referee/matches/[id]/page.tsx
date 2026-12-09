@@ -56,7 +56,12 @@ export default async function ConsolePage({ params }: { params: Promise<{ id: st
   return (
     <div>
       <div className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center justify-between gap-2 text-sm text-muted">
-        <Link href="/referee" className="hover:text-fg">← My matches</Link>
+        <span className="flex items-center gap-3">
+          <Link href="/referee" className="hover:text-fg">← My matches</Link>
+          <Link href={`/referee/laws?match=${m.id}`} className="rounded-lg border border-line-2 px-2 py-0.5 text-xs font-semibold text-fg hover:border-gold/50">
+            § Laws
+          </Link>
+        </span>
         <span>{m.stage === "group" && m.group ? `Group ${m.group.name}` : STAGE_LABEL[m.stage]} · {kickoffDateTime(m)}{m.field ? ` · ${m.field}` : ""}</span>
       </div>
       {!allowed ? (
