@@ -38,8 +38,8 @@ export default async function StandingsPage() {
             The race for <span className="foil-text">the semis</span>
           </h1>
           <p className="mt-4 max-w-2xl text-muted">
-            Top {race?.qualifiers ?? 2} in each group go through. Group games: 3 points for a win, 1 for a draw. Crossover games against the other group: {winPts} point
-            {winPts === 1 ? "" : "s"} for a win.
+            Two groups of five. Every team plays five games: four in its group and one crossover against the opposite group. Group wins: 3 points (1 for a
+            draw). Crossover wins: {winPts} point{winPts === 1 ? "" : "s"}. Top {race?.qualifiers ?? 2} in each group go through to the semis.
           </p>
 
           {race && race.total > 0 && (

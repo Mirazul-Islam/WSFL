@@ -10,13 +10,15 @@ export const metadata: Metadata = { title: "Rules", description: "How Wise SFL w
 export default async function RulesPage() {
   const season = await getActiveSeason();
   const xWin = season?.crossoverWinPoints ?? 1;
+  const xDraw = season?.crossoverDrawPoints ?? 0;
   const q = season?.qualifiersPerGroup ?? 2;
   const r = LEAGUE.roster;
 
   const cards: DeckCard[] = [
     { big: `${r.onField} v ${r.onField}`, title: "Eight a side", text: `Seven outfield players and a keeper. You need at least ${r.minToStart} to start, and nine on the field costs three points.` },
     { big: "2×25'", title: "Two halves", text: "Two 25-minute halves with a five-minute break. The final runs a full hour. Unlimited substitutions.", tone: "blue" },
-    { big: "3·1·0", title: "Points", text: `Win, draw, loss in your group. Crossover games against the other group are worth ${xWin} point${xWin === 1 ? "" : "s"} for a win.`, tone: "green" },
+    { big: "2 × 5", title: "The format", text: "Two groups of five teams. Every team plays five games: four in its own group, plus one crossover game against a team from the opposite group.", tone: "gold" },
+    { big: "3 · " + xWin, title: "Points", text: `Regular (group) wins are worth 3 points, and a draw is 1. A crossover win is worth ${xWin} point${xWin === 1 ? "" : "s"}${xDraw ? `, a crossover draw ${xDraw}` : ""}, and it counts in your own group's table.`, tone: "green" },
     { big: `Top ${q}`, title: "To the semis", text: `The top ${q} in each group go through: A1 v B2 and A2 v B1, then the final for the trophy and $1,000.` },
     { big: "No slide", title: "Stay on your feet", text: "Any slide is a foul, and a penalty if it happens inside the box.", tone: "red" },
     { big: "Indirect", title: "Free kicks", text: "Every free kick is indirect. Throw-ins are taken by hand, never by foot. A corner can go straight in.", tone: "blue" },

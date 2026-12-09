@@ -9,7 +9,8 @@ export const HANDBOOK: RuleSection[] = [
     rules: [
       { title: "Participation", text: "The tournament will consist of 8–12 teams and run for approximately 8–10 weeks." },
       { title: "Age eligibility", text: "Each team may register no more than one player under the age of 17." },
-      { title: "Group stage", text: "Teams will be divided into two groups of four or six teams, with each team playing three or five group-stage matches, respectively." },
+      { title: "Group stage", text: "Two groups of five teams. Each team plays five games: four against the other teams in its group, and one crossover game against a team from the opposite group." },
+      { title: "Points", text: "Group games: 3 points for a win, 1 for a draw, 0 for a loss. Crossover games: 1 point for a win, 0 for a draw or a loss. Crossover points count toward your own group's table." },
       { title: "Standings", text: "Each group has its own points table. The top two teams in each group qualify for the semi-finals: A1 v B2 and A2 v B1, with the winners meeting in the final." },
       { title: "Attendance", text: "Teams must attend every scheduled match regardless of their standings, unless at least 24 hours' notice is provided to the organizer. A no-show results in a 3–0 victory and three points for the opposing team." },
       { title: "Match duration", text: "Regular matches last 55 minutes: two 25-minute halves and a five-minute interval. The final lasts one hour." },
