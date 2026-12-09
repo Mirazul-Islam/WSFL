@@ -70,7 +70,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
               <InstagramIcon size={16} /> @{LEAGUE.instagram}
             </a>
             <a className="btn-ghost justify-start" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer">
-              <FacebookIcon size={16} /> @{LEAGUE.facebook}
+              <FacebookIcon size={16} /> {LEAGUE.facebook}
             </a>
             <a className="btn-ghost justify-start" href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer">
               <TiktokIcon size={16} /> @{LEAGUE.tiktok} on TikTok

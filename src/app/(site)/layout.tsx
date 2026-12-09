@@ -82,7 +82,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <p className="eyebrow mb-4">Contact</p>
             <ul className="grid gap-3 text-sm text-muted">
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer"><InstagramIcon size={16} />@{LEAGUE.instagram}</a></li>
-              <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} />@{LEAGUE.facebook}</a></li>
+              <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} />{LEAGUE.facebook}</a></li>
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer"><TiktokIcon size={16} />@{LEAGUE.tiktok} on TikTok</a></li>
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={LEAGUE.whatsappLink} target="_blank" rel="noreferrer"><WhatsappIcon size={16} />{LEAGUE.whatsapp}</a></li>
               <li><a className="flex items-center gap-2.5 hover:text-fg" href={`mailto:${LEAGUE.email}`}><MailIcon size={16} />{LEAGUE.email}</a></li>

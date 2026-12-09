@@ -19,8 +19,9 @@ export const LEAGUE = {
   whatsappLink: "https://wa.me/19028009986",
   instagram: "wise_SFL",
   instagramUrl: "https://instagram.com/wise_SFL",
-  facebook: "wisegrouphfx",
-  facebookUrl: "https://facebook.com/wisegrouphfx",
+  /** Facebook group: "Wise Group Community Sports Events (HFX_SFL)". */
+  facebook: "Wise Sports Facebook group",
+  facebookUrl: "https://www.facebook.com/groups/WiseSports",
   tiktok: "wise_sfl",
   tiktokUrl: "https://www.tiktok.com/@wise_sfl",
   kickoffSlots: ["20:00", "21:00", "22:00", "23:00", "24:00"],

@@ -109,7 +109,7 @@ export default function AboutPage() {
             <h3 className="display mt-3 text-3xl">Sponsorship &amp; info</h3>
             <div className="mt-5 grid gap-3 text-sm">
               <a className="btn-ghost justify-start" href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer"><InstagramIcon size={16} /> @{LEAGUE.instagram}</a>
-              <a className="btn-ghost justify-start" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} /> @{LEAGUE.facebook}</a>
+              <a className="btn-ghost justify-start" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} /> {LEAGUE.facebook}</a>
               <a className="btn-ghost justify-start" href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer"><TiktokIcon size={16} /> @{LEAGUE.tiktok} on TikTok</a>
               <a className="btn-ghost justify-start" href={LEAGUE.whatsappLink} target="_blank" rel="noreferrer"><WhatsappIcon size={16} /> {LEAGUE.whatsapp}</a>
               <a className="btn-ghost justify-start" href={`mailto:${LEAGUE.email}`}><MailIcon size={16} /> {LEAGUE.email}</a>
