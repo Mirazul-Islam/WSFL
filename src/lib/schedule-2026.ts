@@ -138,3 +138,105 @@ export async function importWinter2026() {
   }
   return { seasonId: season.id, teamsCreated, matchesCreated };
 }
+
+// ── Keep the live schedule in line with the official one ───────────────
+
+export type ScheduleDiff = { no: number; label: string; changes: string[]; kind: "fix" | "add" | "played" };
+export type ScheduleSync = { diffs: ScheduleDiff[]; extras: { id: number; label: string }[]; applied: boolean; refsCleared: number };
+
+/**
+ * Compares the active season's games with WINTER_2026_FIXTURES and (unless `dryRun`) fixes every unplayed
+ * game: teams, date, time, field, stage, group and "Match N". Games are paired by their two teams, so
+ * results, events and lineups stay with the right game. Referees stay with their TIME SLOT (date + time
+ * + field): a game that moves takes the referee who already had its new slot. Played games are never
+ * changed; games that aren't on the official schedule are listed, and removed only with `removeExtras`.
+ */
+export async function syncWinter2026(dryRun: boolean, removeExtras = false): Promise<ScheduleSync> {
+  const season = await db.query.seasons.findFirst({ where: eq(seasons.isActive, true) });
+  if (!season) return { diffs: [], extras: [], applied: false, refsCleared: 0 };
+  const teamRows = await db.query.teams.findMany({ where: eq(teams.seasonId, season.id) });
+  const groupRows = await db.query.groups.findMany({ where: eq(groups.seasonId, season.id) });
+  const tid = (name: string) => teamRows.find((t) => t.name.trim().toLowerCase() === name.toLowerCase())?.id ?? null;
+  const tname = (id: number | null) => teamRows.find((t) => t.id === id)?.name ?? "TBD";
+  const gid = (name: string) => {
+    const g = WINTER_2026_TEAMS.find((t) => t.name === name)?.group;
+    return groupRows.find((x) => x.name === g)?.id ?? null;
+  };
+  const all = await db.query.matches.findMany({ where: eq(matches.seasonId, season.id) });
+  const unplayed = (m: (typeof all)[number]) => m.status === "scheduled";
+  const slot = (at: Date | null, field: string | null) => `${at?.getTime() ?? "tbc"}|${(field ?? "").toLowerCase()}`;
+  const refBySlot = new Map(all.filter((m) => unplayed(m) && m.refereeId).map((m) => [slot(m.kickoffAt, m.field), m.refereeId]));
+  const fmt = (d: Date | null, tbc: boolean) => (d ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Halifax", month: "short", day: "numeric", ...(tbc ? {} : { hour: "numeric", minute: "2-digit" }) }).format(d) : "TBC");
+
+  const claimed = new Set<number>();
+  const diffs: ScheduleDiff[] = [];
+  const updates: { id: number; set: Partial<(typeof all)[number]> }[] = [];
+  const inserts: (typeof matches.$inferInsert)[] = [];
+  let semi = 0;
+  for (const f of WINTER_2026_FIXTURES) {
+    const knockout = f.stage === "semi" || f.stage === "final";
+    const round = f.stage === "semi" ? ++semi : null;
+    const h = knockout ? null : tid(f.home);
+    const a = knockout ? null : tid(f.away);
+    if (!knockout && (!h || !a)) {
+      diffs.push({ no: f.no, label: `${f.home} v ${f.away}`, changes: ["Team name not found in this season; check the team names"], kind: "played" });
+      continue;
+    }
+    const m = all.find((x) =>
+      !claimed.has(x.id) &&
+      (knockout
+        ? x.stage === f.stage && (f.stage === "final" || x.round === round)
+        : x.stage !== "semi" && x.stage !== "final" && ((x.homeTeamId === h && x.awayTeamId === a) || (x.homeTeamId === a && x.awayTeamId === h))),
+    );
+    const want = {
+      kickoffAt: localToUtc(f.date, f.time ?? "12:00"),
+      timeTbc: f.time === null,
+      field: f.field,
+      stage: f.stage,
+      groupId: f.stage === "group" ? gid(f.home) : null,
+      notes: `Match ${f.no}`,
+      ...(knockout ? {} : { homeTeamId: h, awayTeamId: a }),
+    };
+    const label = `Match ${f.no} · ${f.home} v ${f.away}`;
+    if (!m) {
+      diffs.push({ no: f.no, label, changes: [`Missing: will be added on ${fmt(want.kickoffAt, want.timeTbc)}${f.field ? `, ${f.field}` : ""}`], kind: "add" });
+      inserts.push({ seasonId: season.id, ...want, round, homeLabel: knockout ? f.home : null, awayLabel: knockout ? f.away : null, halfLength: f.stage === "final" ? 30 : 25 });
+      continue;
+    }
+    claimed.add(m.id);
+    const changes: string[] = [];
+    if (m.kickoffAt?.getTime() !== want.kickoffAt.getTime() || m.timeTbc !== want.timeTbc) changes.push(`When: ${fmt(m.kickoffAt, m.timeTbc)} → ${fmt(want.kickoffAt, want.timeTbc)}`);
+    if ((m.field ?? null) !== want.field) changes.push(`Field: ${m.field ?? "none"} → ${want.field ?? "TBC"}`);
+    if (m.stage !== want.stage) changes.push(`Type: ${m.stage} → ${want.stage}`);
+    else if (m.groupId !== want.groupId) changes.push("Group corrected");
+    if (!knockout && m.homeTeamId !== h) changes.push(`Home/away order: ${tname(m.homeTeamId)} v ${tname(m.awayTeamId)} → ${f.home} v ${f.away}`);
+    if ((m.notes ?? "") !== want.notes && !(m.notes ?? "").startsWith(want.notes)) changes.push(`Number: ${m.notes || "none"} → ${want.notes}`);
+    if (!changes.length) continue;
+    if (!unplayed(m)) {
+      diffs.push({ no: f.no, label, changes: [`Already ${m.status}, left as it is (${changes.join("; ")})`], kind: "played" });
+      continue;
+    }
+    diffs.push({ no: f.no, label, changes, kind: "fix" });
+    const moved = slot(m.kickoffAt, m.field) !== slot(want.kickoffAt, want.field);
+    updates.push({ id: m.id, set: { ...want, ...(moved ? { refereeId: refBySlot.get(slot(want.kickoffAt, want.field)) ?? null } : {}) } });
+  }
+  const extras = all
+    .filter((m) => !claimed.has(m.id) && m.status !== "cancelled")
+    .map((m) => ({ id: m.id, label: `${fmt(m.kickoffAt, m.timeTbc)} · ${m.homeTeamId ? tname(m.homeTeamId) : (m.homeLabel ?? "TBD")} v ${m.awayTeamId ? tname(m.awayTeamId) : (m.awayLabel ?? "TBD")}${m.status !== "scheduled" ? ` (${m.status})` : ""}` }));
+
+  if (dryRun) return { diffs, extras, applied: false, refsCleared: 0 };
+
+  for (const u of updates) await db.update(matches).set(u.set).where(eq(matches.id, u.id));
+  if (inserts.length) await db.insert(matches).values(inserts);
+  if (removeExtras) {
+    for (const x of extras) {
+      const m = all.find((y) => y.id === x.id)!;
+      if (m.status === "scheduled") await db.delete(matches).where(eq(matches.id, m.id));
+    }
+  }
+  // A captain who also referees never keeps their own team's game.
+  const cleared = await db.execute(sql`UPDATE matches SET referee_id = NULL WHERE season_id = ${season.id} AND status = 'scheduled'
+    AND referee_id IN (SELECT u.id FROM users u WHERE u.role = 'team' AND u.team_id IN (matches.home_team_id, matches.away_team_id))`);
+  const refsCleared = (cleared as unknown as { rowCount?: number; affectedRows?: number }).rowCount ?? (cleared as unknown as { affectedRows?: number }).affectedRows ?? 0;
+  return { diffs, extras, applied: true, refsCleared };
+}

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { createKnockouts } from "@/app/admin/actions";
 import { ActionButton } from "@/components/forms";
+import { ScheduleSync } from "@/components/schedule-sync";
 import { AdminHeader } from "@/components/staff-shell";
 import { TeamBadge } from "@/components/team-badge";
 import { STAGE_LABEL, STATUS_LABEL } from "@/lib/league";
@@ -43,6 +44,7 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
         )}
         <Link href="/admin/matches/new" className="btn-gold">+ New match</Link>
       </AdminHeader>
+      <ScheduleSync />
       <div className="mb-6 inline-flex flex-wrap rounded-xl border border-line bg-surface p-1">
         {[["all", "All"], ["open", "Upcoming"], ["noref", "Needs referee"], ["results", "Results"]].map(([k, l]) => (
           <Link key={k} href={`/admin/matches?filter=${k}`} className={cn("rounded-lg px-4 py-1.5 text-sm font-medium", filter === k ? "bg-gold text-ink" : "text-muted hover:text-fg")}>{l}</Link>
