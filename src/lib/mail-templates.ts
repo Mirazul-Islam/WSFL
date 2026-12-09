@@ -40,13 +40,15 @@ export function captainLinkMail(team: Pick<Team, "name" | "captainName" | "conta
 }
 
 /** Confirmation to a player after signing. */
-export function waiverSignedMail(w: { fullName: string; email: string; version: string; isMinor: boolean; mediaConsent: boolean }, team: Pick<Team, "name">, signedAt: Date): Mail {
+export function waiverSignedMail(w: { fullName: string; email: string; version: string; isMinor: boolean; mediaConsent: boolean; guardianName?: string | null }, team: Pick<Team, "name">, signedAt: Date): Mail {
   return {
     to: w.email,
     subject: `Waiver signed ✓ · ${team.name} · Wise SFL`,
     heading: "You're cleared to play ✓",
     lines: [
-      `Thanks ${first(w.fullName)}. Your Wise SFL player waiver for ${team.name} is signed.`,
+      w.guardianName
+        ? `Hi ${first(w.guardianName)}. The Wise SFL player waiver for ${w.fullName} (${team.name}) that you signed as parent/guardian is complete. This is your copy of the details.`
+        : `Thanks ${first(w.fullName)}. Your Wise SFL player waiver for ${team.name} is signed.`,
       `• Signed by: ${w.fullName}${w.isMinor ? " (with parent/guardian)" : ""}`,
       `• Date: ${signedAt.toLocaleString("en-CA", { timeZone: LEAGUE.timeZone, dateStyle: "long", timeStyle: "short" })} (Halifax time)`,
       `• Waiver version: ${w.version}`,

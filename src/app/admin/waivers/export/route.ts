@@ -33,8 +33,8 @@ export async function GET() {
   rows.sort((a, b) => byId.get(a.teamId)!.name.localeCompare(byId.get(b.teamId)!.name));
 
   const header = [
-    "Team", "Shirt #", "First name", "Last name", "Captain", "Waiver", "Signed at", "Age", "Under 19", "Parent/guardian",
-    "Phone", "Email", "Emergency contact", "Relationship", "Emergency phone", "Medical notes", "Photo consent", "Waiver version", "Player status",
+    "Team", "Shirt #", "First name", "Last name", "Captain", "Waiver", "Signed at", "Age", "Under 19", "Parent/guardian", "Guardian relationship", "Guardian phone",
+    "Phone", "Email", "Emergency contact", "Relationship", "Emergency phone", "Medical conditions", "Allergies", "Medications", "Photo consent", "Waiver version", "Player status",
   ];
   const lines = rows.map((p) => {
     const w = p.waiver;
@@ -42,9 +42,9 @@ export async function GET() {
     return [
       byId.get(p.teamId)!.name, p.jerseyNumber, p.firstName, p.lastName, p.isCaptain ? "Yes" : "",
       w ? "Signed" : "NOT SIGNED", w ? w.signedAt.toLocaleString("en-CA", { timeZone: "America/Halifax" }) : "",
-      dob ? ageOn(dob) : "", w?.isMinor ? "Yes" : "", w?.guardianName ?? "",
+      dob ? ageOn(dob) : "", w?.isMinor ? "Yes" : "", w?.guardianName ?? "", w?.guardianRelation ?? "", w?.guardianPhone ?? "",
       w?.phone ?? p.phone ?? "", w?.email ?? p.email ?? "",
-      w?.emergencyName ?? "", w?.emergencyRelation ?? "", w?.emergencyPhone ?? "", w?.medicalNotes ?? "",
+      w?.emergencyName ?? "", w?.emergencyRelation ?? "", w?.emergencyPhone ?? "", w?.medicalNotes ?? "", w?.allergies ?? "", w?.medications ?? "",
       w ? (w.mediaConsent ? "Yes" : "No") : "", w?.version ?? "", p.status,
     ].map(cell).join(",");
   });

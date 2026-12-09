@@ -46,21 +46,33 @@ export function WaiverForm({ token, defaults, preview = false }: { token: string
         </div>
       </Step>
 
-      <Step n={2} title="Emergency contact" sub="Someone we can call if you get hurt. Not a teammate on the pitch with you.">
+      <Step n={2} title="Emergency contact & health" sub="Someone we can call if you get hurt. Not a teammate on the pitch with you.">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Their name">
             <input className="input" name="emergencyName" required />
           </Field>
           <Field label="Relationship">
-            <input className="input" name="emergencyRelation" list="relations" placeholder="Parent, partner…" />
+            <input className="input" name="emergencyRelation" list="relations" placeholder="Parent, partner…" required />
             <datalist id="relations">{RELATIONS.map((r) => <option key={r} value={r} />)}</datalist>
           </Field>
           <Field label="Their phone">
             <input className="input" type="tel" name="emergencyPhone" required placeholder="902-555-0123" />
           </Field>
-          <Field label="Medical conditions or allergies (optional)" className="sm:col-span-3" hint="Asthma, diabetes, heart conditions, allergies, recent injuries. Only organizers and first-aiders see this.">
-            <textarea className="input" name="medicalNotes" rows={2} />
-          </Field>
+        </div>
+        <div className="mt-5 rounded-2xl border border-line bg-surface-2 p-4">
+          <p className="text-sm font-semibold">Health information</p>
+          <p className="mt-0.5 text-xs text-muted">Leave blank if none. Only organizers, first-aiders and paramedics see this.</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            <Field label="Medical conditions or injuries" hint="Asthma, diabetes, heart, epilepsy, recent injuries…">
+              <textarea className="input" name="medicalNotes" rows={2} />
+            </Field>
+            <Field label="Allergies" hint="Medicines, food, bee stings…">
+              <textarea className="input" name="allergies" rows={2} />
+            </Field>
+            <Field label="Medications" hint="Anything you take regularly, or carry (inhaler, EpiPen).">
+              <textarea className="input" name="medications" rows={2} />
+            </Field>
+          </div>
         </div>
       </Step>
 
@@ -129,12 +141,24 @@ export function WaiverForm({ token, defaults, preview = false }: { token: string
           <div className="mt-5 space-y-4 rounded-2xl border border-gold/40 bg-gold/5 p-5">
             <p className="text-sm font-semibold text-gold">Under 19: a parent or legal guardian must also sign.</p>
             <p className="text-sm text-muted">{MINOR_CLAUSE}</p>
-            <Field label="Parent / guardian full name">
-              <input className="input" name="guardianName" required />
-            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Parent / guardian full legal name">
+                <input className="input" name="guardianName" required />
+              </Field>
+              <Field label="Relationship to the player">
+                <input className="input" name="guardianRelation" list="guardian-relations" required placeholder="Mother, father, legal guardian…" />
+                <datalist id="guardian-relations">{["Mother", "Father", "Legal guardian", "Grandparent"].map((r) => <option key={r} value={r} />)}</datalist>
+              </Field>
+              <Field label="Parent / guardian phone">
+                <input className="input" type="tel" name="guardianPhone" required placeholder="902-555-0123" />
+              </Field>
+              <Field label="Parent / guardian email" hint="We send them a copy of this waiver.">
+                <input className="input" type="email" name="guardianEmail" required />
+              </Field>
+            </div>
             <SignaturePad name="guardianSignature" label="Parent / guardian signature" />
             <label className="flex items-start gap-3 text-sm font-medium">
-              <input type="checkbox" name="agree_guardian" required className="mt-0.5 size-5 accent-[#FFC21A]" /> I am the parent/legal guardian and I consent.
+              <input type="checkbox" name="agree_guardian" required className="mt-0.5 size-5 accent-[#FFC21A]" /> I am the parent or legal guardian (or have legal authority to sign for them) and I consent, including to emergency treatment.
             </label>
           </div>
         )}

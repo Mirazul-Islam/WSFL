@@ -5,10 +5,13 @@ import { FacebookIcon, InstagramIcon, MailIcon, WhatsappIcon } from "@/component
 import { DesktopNav, MobileNav } from "@/components/site-nav";
 import { NAV } from "@/lib/nav";
 import { LEAGUE } from "@/lib/league";
+import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const me = await getCurrentUser();
+  const dashboard = me ? (me.role === "admin" ? "/admin" : me.role === "referee" ? "/referee" : me.role === "team" ? "/my-team" : null) : null;
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 border-b border-line bg-ink/80 backdrop-blur-xl">
@@ -19,10 +22,24 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="hidden size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg sm:grid">
               <InstagramIcon />
             </a>
-            <Link href="/matches" className="btn-gold hidden sm:inline-flex">
-              Fixtures
+            {dashboard ? (
+              <Link href={dashboard} className="btn-gold hidden sm:inline-flex">
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className="btn-ghost hidden sm:inline-flex">
+                  Log in
+                </Link>
+                <Link href="/matches" className="btn-gold hidden sm:inline-flex">
+                  Fixtures
+                </Link>
+              </>
+            )}
+            <Link href={dashboard ?? "/login"} className={dashboard ? "btn-gold px-3 py-2 text-xs sm:hidden" : "btn-ghost px-3 py-2 text-xs sm:hidden"}>
+              {dashboard ? "Dashboard" : "Log in"}
             </Link>
-            <MobileNav />
+            <MobileNav dashboard={dashboard} />
           </div>
         </div>
       </header>

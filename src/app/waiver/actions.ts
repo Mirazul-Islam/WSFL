@@ -39,7 +39,7 @@ export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionR
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return { error: "Please enter your date of birth." };
   const age = ageOn(dateOfBirth);
   if (age < 8 || age > 90) return { error: "Please check your date of birth." };
-  if (!emergencyName || !emergencyPhone) return { error: "An emergency contact name and phone number are required." };
+  if (!emergencyName || !emergencyPhone || !emergencyRelation) return { error: "Your emergency contact's name, relationship and phone number are required." };
   if (emergencyPhone.replace(/\D/g, "").length < 10) return { error: "Please enter the emergency contact's full phone number (with area code)." };
   if (emergencyName.toLowerCase() === fullName.toLowerCase()) return { error: "Your emergency contact must be someone other than you." };
   for (const s of WAIVER_SECTIONS) if (!bool(fd, `agree_${s.id}`)) return { error: `Please read and tick "${s.title}".` };
@@ -49,8 +49,14 @@ export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionR
   const isMinor = age < MAJORITY;
   const guardianName = optStr(fd, "guardianName");
   const guardianSignature = optStr(fd, "guardianSignature");
+  const guardianRelation = optStr(fd, "guardianRelation");
+  const guardianPhone = optStr(fd, "guardianPhone");
+  const guardianEmail = optStr(fd, "guardianEmail")?.toLowerCase() ?? null;
   if (isMinor) {
     if (!guardianName) return { error: `Participants under ${MAJORITY} need a parent or guardian to sign. Enter their name.` };
+    if (!guardianRelation) return { error: "Enter the parent/guardian's relationship to the player." };
+    if (!guardianPhone || guardianPhone.replace(/\D/g, "").length < 10) return { error: "Enter the parent/guardian's full phone number (with area code)." };
+    if (!validEmail(guardianEmail)) return { error: "Enter the parent/guardian's email address." };
     if (!guardianSignature || !validSignature(guardianSignature)) return { error: "The parent/guardian must also sign." };
     if (!bool(fd, "agree_guardian")) return { error: "The parent/guardian must tick the consent box." };
   }
@@ -69,9 +75,14 @@ export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionR
     emergencyPhone,
     emergencyRelation,
     medicalNotes: optStr(fd, "medicalNotes"),
+    allergies: optStr(fd, "allergies"),
+    medications: optStr(fd, "medications"),
     isMinor,
     guardianName: isMinor ? guardianName : null,
     guardianSignature: isMinor ? guardianSignature : null,
+    guardianRelation: isMinor ? guardianRelation : null,
+    guardianPhone: isMinor ? guardianPhone : null,
+    guardianEmail: isMinor ? guardianEmail : null,
     signature,
     mediaConsent: photo === "yes",
     ipAddress: ip,
@@ -93,6 +104,9 @@ export async function signWaiver(_: ActionResult, fd: FormData): Promise<ActionR
     const team = await db.query.teams.findFirst({ where: eq(teams.id, player.teamId), with: { players: { with: { waiver: { columns: { id: true } } } } } });
     if (!team) return;
     if (validEmail(email)) await sendMail(waiverSignedMail({ fullName, email, version: WAIVER_VERSION, isMinor, mediaConsent: photo === "yes" }, team, new Date()));
+    // The parent/guardian gets their own copy.
+    if (isMinor && validEmail(guardianEmail) && guardianEmail !== email?.toLowerCase())
+      await sendMail(waiverSignedMail({ fullName, email: guardianEmail!, version: WAIVER_VERSION, isMinor, mediaConsent: photo === "yes", guardianName }, team, new Date()));
     if (validEmail(team.contactEmail) && team.players.length >= 2 && team.players.every((p) => p.waiver)) await sendMail(allSignedMail(team, team.players.length));
   });
   revalidatePath("/", "layout");

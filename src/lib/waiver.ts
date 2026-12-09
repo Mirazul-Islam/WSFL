@@ -5,7 +5,7 @@
  * IMPORTANT: this is a template drafted from the league handbook. Have it reviewed by a lawyer licensed
  * in Nova Scotia before relying on it.
  */
-export const WAIVER_VERSION = "2026.2";
+export const WAIVER_VERSION = "2026.3";
 
 export const WAIVER_TITLE = "Release of Liability, Waiver of Claims, Assumption of Risk & Code of Conduct Agreement";
 
@@ -68,8 +68,8 @@ const SECTIONS_2026_1: WaiverSection[] = [
 
 const [risk, release, medical, conduct, , general] = SECTIONS_2026_1;
 
-/** Current version. 2026.2: live scores replace streaming, photo/video consent becomes a choice, privacy section added. */
-export const WAIVER_SECTIONS: WaiverSection[] = [
+/** 2026.2: live scores replace streaming, photo/video consent becomes a choice, privacy section added. Kept word-for-word. */
+const SECTIONS_2026_2: WaiverSection[] = [
   risk,
   release,
   {
@@ -103,7 +103,54 @@ export const WAIVER_SECTIONS: WaiverSection[] = [
   { ...general, title: "7. General" },
 ];
 
-const SECTIONS_BY_VERSION: Record<string, WaiverSection[]> = { "2026.1": SECTIONS_2026_1, [WAIVER_VERSION]: WAIVER_SECTIONS };
+/**
+ * Current version. 2026.3 (checked against other leagues' waivers): clearer risks, health changes must be
+ * reported, emergency treatment incl. ambulance transport and contacting the emergency contact, return-to-play
+ * after a head injury, following officials' directions, and privacy written as consent.
+ */
+export const WAIVER_SECTIONS: WaiverSection[] = [
+  {
+    ...risk,
+    body: [
+      risk.body[0],
+      "I understand that indoor football is a physical contact sport and involves risks including, but not limited to: collisions with players, walls, goals or equipment; being struck by the ball; slips and falls on the playing surface; sprains, fractures, concussions and other head injuries; dehydration, overexertion and cardiac events; aggravation of pre-existing conditions; the conduct of other participants or spectators; and, in rare cases, permanent disability or death.",
+      "I understand that following the rules and wearing the required equipment reduces these risks but does not remove them.",
+      risk.body[2],
+    ],
+  },
+  release,
+  {
+    id: "medical",
+    title: "3. Health, fitness & emergency treatment",
+    body: [
+      "I confirm that, to the best of my knowledge, I am physically fit to participate, and I have disclosed on this form any medical condition, injury, allergy or medication the organizers should know about for my safety.",
+      "If my health changes or I am injured during the tournament, I will tell the organizers and will not play if it is unsafe for me to do so.",
+      "If I am hurt or unwell, I authorize the Organizer, its referees and volunteers to give first aid, call emergency services, and arrange ambulance transport and medical treatment for me, and to contact my emergency contact as soon as reasonably possible. I am responsible for my own health and medical insurance and accept responsibility for any related costs.",
+      "If I hit my head or show any sign of a concussion (headache, dizziness, confusion, nausea, blurred vision), I will stop playing right away and will not return to play that day, or until I have no symptoms. If symptoms continue, I will see a doctor before playing again.",
+      "I will wear shin pads at all times (and gloves when playing as goalkeeper), as required by the tournament rules.",
+    ],
+  },
+  {
+    ...conduct,
+    body: [
+      ...conduct.body,
+      "I will follow the directions of referees, organizers, volunteers and facility staff. Unsafe, abusive or threatening behaviour can lead to removal from a match, suspension or a ban.",
+      "I will play only for the team that registered me, under my own name, and I will not let anyone else play using my registration.",
+    ],
+  },
+  SECTIONS_2026_2[4], // League records & live scores (unchanged)
+  {
+    id: "privacy",
+    title: "6. Privacy",
+    body: [
+      "I consent to the Organizer collecting and using the personal information on this form (including my date of birth, contact details, emergency contact and any medical information) to run the league and to keep participants safe.",
+      "This information is kept private. It is seen only by the league organizers, and by first-aiders or emergency services when needed. It is never published, sold or shared with anyone else, except where the law requires it.",
+    ],
+  },
+  { ...general, title: "7. General" },
+];
+
+const SECTIONS_BY_VERSION: Record<string, WaiverSection[]> = { "2026.1": SECTIONS_2026_1, "2026.2": SECTIONS_2026_2, [WAIVER_VERSION]: WAIVER_SECTIONS };
 
 /** The exact sections a signed waiver agreed to. */
 export const sectionsFor = (version: string) => SECTIONS_BY_VERSION[version] ?? WAIVER_SECTIONS;
@@ -113,4 +160,10 @@ export const PHOTO_CONSENT =
   "I agree that photos and video clips of me taken at Wise SFL matches can be posted on the Wise SFL website and social media (Instagram, Facebook, TikTok) to promote the league, without payment.";
 
 export const MINOR_CLAUSE =
+  "PARENT / GUARDIAN CONSENT: I am the parent or legal guardian of the participant named above, who is under 19 years of age (the age of majority in Nova Scotia), or I otherwise have legal authority to sign for them. I have read this agreement, consent to the participant's involvement in the Activities, authorize emergency first aid, transport and medical treatment for them as described above, agree to its terms on the participant's behalf and on my own behalf, and accept the risks described.";
+
+/** 2026.1 / 2026.2 wording, kept so older signed waivers print what was agreed. */
+export const MINOR_CLAUSE_V1 =
   "PARENT / GUARDIAN CONSENT: I am the parent or legal guardian of the participant named above, who is under 19 years of age (the age of majority in Nova Scotia). I have read this agreement, consent to the participant's involvement in the Activities, agree to its terms on the participant's behalf and on my own behalf, and accept the risks described.";
+
+export const minorClauseFor = (version: string) => (version === "2026.1" || version === "2026.2" ? MINOR_CLAUSE_V1 : MINOR_CLAUSE);

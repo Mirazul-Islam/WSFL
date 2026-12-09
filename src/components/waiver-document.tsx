@@ -1,7 +1,7 @@
 import type { Waiver } from "@/db/schema";
 import { LEAGUE } from "@/lib/league";
 import { formatFull } from "@/lib/time";
-import { MINOR_CLAUSE, PHOTO_CONSENT, WAIVER_TITLE, sectionsFor } from "@/lib/waiver";
+import { PHOTO_CONSENT, WAIVER_TITLE, minorClauseFor, sectionsFor } from "@/lib/waiver";
 
 /** Printable record of a signed waiver. */
 export function WaiverDocument({ waiver: w, teamName }: { waiver: Waiver; teamName: string }) {
@@ -19,7 +19,10 @@ export function WaiverDocument({ waiver: w, teamName }: { waiver: Waiver; teamNa
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-zinc-200 py-6 text-sm">
         {[
           ["Participant", w.fullName], ["Team", teamName], ["Date of birth", w.dateOfBirth], ["Email", w.email ?? "—"], ["Phone", w.phone ?? "—"],
-          ["Emergency contact", `${w.emergencyName}${w.emergencyRelation ? ` (${w.emergencyRelation})` : ""} · ${w.emergencyPhone}`], ["Medical notes", w.medicalNotes || "None disclosed"], ["Photo & video consent", w.mediaConsent ? "Yes" : "No"],
+          ["Emergency contact", `${w.emergencyName}${w.emergencyRelation ? ` (${w.emergencyRelation})` : ""} · ${w.emergencyPhone}`], ["Medical conditions", w.medicalNotes || "None disclosed"],
+          ...(!["2026.1", "2026.2"].includes(w.version) ? [["Allergies", w.allergies || "None disclosed"], ["Medications", w.medications || "None disclosed"]] : []),
+          ["Photo & video consent", w.mediaConsent ? "Yes" : "No"],
+          ...(w.isMinor && w.guardianRelation ? [["Parent / guardian", `${w.guardianName} (${w.guardianRelation}) · ${w.guardianPhone ?? ""} · ${w.guardianEmail ?? ""}`]] : []),
         ].map(([k, v]) => (
           <div key={k}><dt className="text-xs uppercase tracking-wider text-zinc-500">{k}</dt><dd className="font-medium">{v}</dd></div>
         ))}
@@ -37,7 +40,7 @@ export function WaiverDocument({ waiver: w, teamName }: { waiver: Waiver; teamNa
             <p className="mt-1">{w.mediaConsent ? "☑ " : "☐ "}{PHOTO_CONSENT}</p>
           </section>
         )}
-        {w.isMinor && <p className="font-semibold">{MINOR_CLAUSE}</p>}
+        {w.isMinor && <p className="font-semibold">{minorClauseFor(w.version)}</p>}
       </div>
       <footer className="grid gap-6 border-t border-zinc-200 pt-6 sm:grid-cols-2">
         <div>

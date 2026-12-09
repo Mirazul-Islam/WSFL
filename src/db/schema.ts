@@ -105,10 +105,16 @@ export const waivers = pgTable(
     emergencyName: text("emergency_name").notNull(),
     emergencyPhone: text("emergency_phone").notNull(),
     emergencyRelation: text("emergency_relation"),
+    /** Medical conditions, injuries and other safety notes. */
     medicalNotes: text("medical_notes"),
+    allergies: text("allergies"),
+    medications: text("medications"),
     isMinor: boolean("is_minor").notNull().default(false),
     guardianName: text("guardian_name"),
     guardianSignature: text("guardian_signature"),
+    guardianRelation: text("guardian_relation"),
+    guardianPhone: text("guardian_phone"),
+    guardianEmail: text("guardian_email"),
     signature: text("signature").notNull(), // PNG data URL
     mediaConsent: boolean("media_consent").notNull().default(true),
     ipAddress: text("ip_address"),

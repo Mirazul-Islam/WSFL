@@ -30,7 +30,7 @@ export function DesktopNav() {
   );
 }
 
-export function MobileNav() {
+export function MobileNav({ dashboard }: { dashboard: string | null }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
@@ -58,8 +58,8 @@ export function MobileNav() {
                 {n.label}
               </Link>
             ))}
-            <Link href="/login" className="mt-2 rounded-xl px-4 py-3 text-sm text-muted hover:bg-surface-2">
-              Log in (captains & staff) →
+            <Link href={dashboard ?? "/login"} className="mt-2 rounded-xl px-4 py-3 text-sm text-muted hover:bg-surface-2">
+              {dashboard ? "Go to my dashboard →" : "Log in (captains & staff) →"}
             </Link>
           </nav>
         </div>
