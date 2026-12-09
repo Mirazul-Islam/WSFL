@@ -3,6 +3,7 @@ import { claimMatch } from "./actions";
 import { ActionButton } from "@/components/forms";
 import { AdminHeader } from "@/components/staff-shell";
 import { TeamBadge } from "@/components/team-badge";
+import { RefereeTutorial } from "@/components/referee-tutorial";
 import { requireReferee } from "@/lib/auth";
 import { getActiveSeason, getMatches, isLive, type MatchWithTeams } from "@/lib/queries";
 import { formatDateTime, localDateKey , kickoffTime, kickoffDateTime } from "@/lib/time";
@@ -25,6 +26,7 @@ export default async function RefereeHome() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <AdminHeader title={`Hi, ${me.name.split(" ")[0]}`} sub={me.role === "admin" ? "As an admin you can run any match." : "Your assigned matches. Tap one to open the live console."} />
+      <RefereeTutorial autoOpen={me.role === "referee" && !me.tutorialSeenAt} />
       <Group title="Live now" ms={live} highlight />
       <Group title="Today" ms={todays} />
       <Group title="Upcoming" ms={upcoming} />
@@ -56,8 +58,8 @@ function Group({ title, ms, highlight }: { title: string; ms: MatchWithTeams[]; 
       </h2>
       <div className="grid gap-3">
         {ms.map((m) => (
-          <Link key={m.id} href={`/referee/matches/${m.id}`} className={cn("card flex items-center gap-4 p-4 transition hover:border-line-2", highlight && "border-live/40")}>
-            <div className="flex flex-1 items-center gap-3">
+          <Link key={m.id} href={`/referee/matches/${m.id}`} className={cn("card flex min-w-0 items-center gap-3 p-3 sm:gap-4 sm:p-4 transition hover:border-line-2", highlight && "border-live/40")}>
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               <TeamBadge team={m.homeTeam} size={30} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{m.homeTeam?.name ?? m.homeLabel ?? "TBD"} <span className="text-subtle">v</span> {m.awayTeam?.name ?? m.awayLabel ?? "TBD"}</p>

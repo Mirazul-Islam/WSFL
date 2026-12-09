@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { matchEvents, matches, players, type EventType, type Match, type User } from "@/db/schema";
+import { matchEvents, matches, players, users, type EventType, type Match, type User } from "@/db/schema";
 import { audit, requireReferee } from "@/lib/auth";
 import { recalcScore } from "@/lib/queries";
 
@@ -183,4 +183,11 @@ export async function saveReport(matchId: number, report: string): Promise<R> {
   await audit(me.id, "match.report", { matchId });
   refresh(matchId);
   return { ok: "Report saved." };
+}
+
+/** The referee watched (or skipped) the tutorial video: don't open it automatically again. */
+export async function markTutorialSeen(): Promise<void> {
+  const me = await requireReferee();
+  if (me.tutorialSeenAt) return;
+  await db.update(users).set({ tutorialSeenAt: new Date() }).where(eq(users.id, me.id));
 }

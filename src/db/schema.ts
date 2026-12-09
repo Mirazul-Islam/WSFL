@@ -16,6 +16,8 @@ export const users = pgTable("users", {
   phone: text("phone"),
   active: boolean("active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  /** When a referee watched or skipped the "how to referee" video (it opens automatically until then). */
+  tutorialSeenAt: timestamp("tutorial_seen_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 
