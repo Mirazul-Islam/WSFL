@@ -25,7 +25,7 @@ export function TeamForm({ team, groups, seasonId }: { team?: Team; groups: Grou
       <Field label="Amount paid ($)"><input className="input" type="number" min={0} name="amountPaid" defaultValue={team?.amountPaid ?? 0} /></Field>
       <Field label="Contact email"><input className="input" type="email" name="contactEmail" defaultValue={team?.contactEmail ?? ""} /></Field>
       <Field label="Contact phone"><input className="input" name="contactPhone" defaultValue={team?.contactPhone ?? ""} /></Field>
-      <ImageInput name="logo" label="Team logo (optional)" initial={team?.logo} size={256} />
+      <ImageInput name="logo" label="Team logo (optional)" initial={team?.logo} edit="logo" color={team?.primaryColor ?? undefined} teamName={team?.name} />
       <Field label="Internal notes"><textarea className="input min-h-[42px]" name="notes" rows={2} defaultValue={team?.notes ?? ""} /></Field>
       <div className="sm:col-span-2"><Submit>{team ? "Save team" : "Create team"}</Submit></div>
     </ActionForm>
@@ -56,7 +56,7 @@ export function PlayerForm({ player, teamId, compact = false }: { player?: Playe
             </select>
           </Field>
           <Field label="Status note" className="sm:col-span-2" hint="e.g. 'Suspended 2 matches — red card vs Rovers'"><input className="input" name="statusNote" defaultValue={player?.statusNote ?? ""} /></Field>
-          <ImageInput name="photo" initial={player?.photo} round />
+          <ImageInput name="photo" initial={player?.photo} round edit="photo" />
         </>
       )}
       <label className="flex items-center gap-2 self-end pb-2.5 text-sm">

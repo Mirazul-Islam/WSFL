@@ -191,13 +191,11 @@ export async function captainUpdatePlayer(
   if (await numberTaken(team.id, p.jerseyNumber, player.id))
     return { error: `Number ${p.jerseyNumber} is already taken on your team.` };
 
-  // Once signed, the name is the one on the waiver: only the league can change it.
-  const names = player.waiver
-    ? {}
-    : p.firstName && p.lastName
-      ? { firstName: p.firstName, lastName: p.lastName }
-      : null;
-  if (!names) return { error: "Enter the player's first and last name." };
+  // Captains can correct names at any time; a signed waiver keeps the name it was signed with,
+  // and every rename is in the activity log.
+  if (!p.firstName || !p.lastName) return { error: "Enter the player's first and last name." };
+  const names = { firstName: p.firstName, lastName: p.lastName };
+  const renamed = names.firstName !== player.firstName || names.lastName !== player.lastName;
   await db
     .update(players)
     .set({
@@ -209,7 +207,11 @@ export async function captainUpdatePlayer(
       photo,
     })
     .where(eq(players.id, player.id));
-  await audit(null, "captain.player_updated", { teamId: team.id, playerId });
+  await audit(null, "captain.player_updated", {
+    teamId: team.id,
+    playerId,
+    ...(renamed ? { from: `${player.firstName} ${player.lastName}`, to: `${names.firstName} ${names.lastName}`, signed: !!player.waiver } : {}),
+  });
   revalidatePath("/", "layout");
   return { ok: "Saved." };
 }

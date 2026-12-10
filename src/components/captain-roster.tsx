@@ -95,7 +95,7 @@ export function CaptainRoster({
                 <input className="input" name="phone" type="tel" autoComplete="off" placeholder="902-555-0123" />
               </Field>
               <div className="col-span-6">
-                <ImageInput name="photo" label="Photo (optional)" round hint="A clear face photo. Shown on the site once they have signed their waiver." />
+                <ImageInput name="photo" label="Photo (optional)" round edit="photo" hint="A clear face photo. Shown on the site once they have signed their waiver." />
               </div>
             </div>
             {mailReady && roster.length > 0 && <input type="hidden" name="sendNow" value="on" />}
@@ -236,17 +236,16 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
         <div className="border-t border-line p-4">
           <ActionForm action={captainUpdatePlayer.bind(null, token, p.id)}>
             <div className="grid grid-cols-6 gap-3">
-              {p.signedAt ? (
-                <p className="col-span-6 text-xs text-muted">Name is locked because {p.firstName} has signed. Ask the league to correct it.</p>
-              ) : (
-                <>
-                  <Field label="First name" className="col-span-3">
-                    <input className="input" name="firstName" defaultValue={p.firstName} required />
-                  </Field>
-                  <Field label="Last name" className="col-span-3">
-                    <input className="input" name="lastName" defaultValue={p.lastName} required />
-                  </Field>
-                </>
+              <Field label="First name" className="col-span-3">
+                <input className="input" name="firstName" defaultValue={p.firstName} required autoCapitalize="words" />
+              </Field>
+              <Field label="Last name" className="col-span-3">
+                <input className="input" name="lastName" defaultValue={p.lastName} required autoCapitalize="words" />
+              </Field>
+              {p.signedAt && (
+                <p className="col-span-6 -mt-1 text-xs text-subtle">
+                  Fix spelling or nicknames here. Their signed waiver keeps the name they signed with; for a different person, add a new player.
+                </p>
               )}
               <Field label="Shirt #" className="col-span-2">
                 <input className="input text-center" name="number" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} required defaultValue={p.number ?? ""} />
@@ -271,7 +270,7 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
                 </>
               )}
               <div className="col-span-6">
-                <ImageInput name="photo" label="Photo (optional)" initial={p.photo} round />
+                <ImageInput name="photo" label="Photo (optional)" initial={p.photo} round edit="photo" />
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">

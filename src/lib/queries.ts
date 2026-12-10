@@ -276,7 +276,7 @@ export async function getMatchDetail(id: number) {
       homeTeam: true,
       awayTeam: true,
       group: true,
-      referee: { columns: { id: true, name: true } },
+      referee: { columns: { id: true, name: true, photo: true } },
       events: { with: { player: true }, orderBy: [asc(matchEvents.minute), asc(matchEvents.id)] },
     },
   });

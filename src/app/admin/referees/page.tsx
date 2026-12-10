@@ -41,7 +41,12 @@ export default async function RefereesPage() {
           <ul className="-m-5 divide-y divide-line">
             {refs.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                <span className="grid size-9 place-items-center rounded-full bg-surface-3 text-sm font-bold">{r.name[0]}</span>
+                {r.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={r.photo} alt="" className="size-9 rounded-full object-cover" />
+                ) : (
+                  <span className="grid size-9 place-items-center rounded-full bg-surface-3 text-sm font-bold">{r.name[0]}</span>
+                )}
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">
                     {r.name} {r.role === "team" && <span className="ml-1 rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[11px] text-sky-300">also captain</span>}

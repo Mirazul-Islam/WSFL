@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { matchEvents, matches, players, users, type EventType, type Match, type User } from "@/db/schema";
 import { audit, requireReferee } from "@/lib/auth";
 import { recalcScore } from "@/lib/queries";
+import { validImage } from "@/lib/images";
+import type { ActionResult } from "@/lib/utils";
 
 type R = { error?: string; ok?: string; /** Event ids created by the action, for one-tap undo. */ undo?: number[] };
 
@@ -190,4 +192,19 @@ export async function markTutorialSeen(): Promise<void> {
   const me = await requireReferee();
   if (me.tutorialSeenAt) return;
   await db.update(users).set({ tutorialSeenAt: new Date() }).where(eq(users.id, me.id));
+}
+
+/** A referee sets or removes their own photo (shown on match pages next to their name). */
+export async function saveMyPhoto(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireReferee();
+  let photo: string | null;
+  try {
+    photo = validImage((fd.get("photo") as string) || null, 300, false);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  await db.update(users).set({ photo }).where(eq(users.id, me.id));
+  await audit(me.id, photo ? "referee.photo_set" : "referee.photo_removed", {});
+  revalidatePath("/", "layout");
+  return { ok: photo ? "Photo saved. It shows on the matches you referee." : "Photo removed." };
 }

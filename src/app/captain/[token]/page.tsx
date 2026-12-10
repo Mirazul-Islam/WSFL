@@ -261,9 +261,9 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
 
           <section className="card p-5">
             <h2 className="font-semibold">Team logo</h2>
-            <p className="mt-1 text-xs text-muted">Shows on the website, fixtures, match pages and share images. A square image on a plain background works best.</p>
+            <p className="mt-1 text-xs text-muted">Shows on the website, fixtures, match pages and share images. Upload any logo or picture: we tidy it up and show you how it looks before you save.</p>
             <ActionForm action={captainSaveLogo.bind(null, token)} className="mt-4 flex flex-wrap items-end gap-4">
-              <ImageInput name="logo" label="Logo" initial={team.logo} size={256} />
+              <ImageInput name="logo" label="Logo" initial={team.logo} edit="logo" color={team.primaryColor} teamName={team.name} />
               <Submit variant="ghost" pendingText="Saving…">Save logo</Submit>
             </ActionForm>
           </section>

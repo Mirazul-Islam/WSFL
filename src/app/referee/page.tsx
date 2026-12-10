@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { claimMatch } from "./actions";
-import { ActionButton } from "@/components/forms";
+import { claimMatch, saveMyPhoto } from "./actions";
+import { ActionButton, ActionForm, Submit } from "@/components/forms";
+import { ImageInput } from "@/components/image-input";
 import { AdminHeader } from "@/components/staff-shell";
 import { TeamBadge } from "@/components/team-badge";
 import { RefereeTutorial } from "@/components/referee-tutorial";
@@ -33,6 +34,16 @@ export default async function RefereeHome() {
           Laws of the Game
         </Link>
       </div>
+      <section className={cn("card flex flex-wrap items-end gap-4 p-4", !me.photo && "border-gold/40")}>
+        <div className="min-w-0 flex-1 basis-48">
+          <h2 className="font-semibold">{me.photo ? "Your photo" : "Add your photo"}</h2>
+          <p className="mt-0.5 text-xs text-muted">Shown next to your name on the match pages of games you referee, so teams know who to look for.</p>
+        </div>
+        <ActionForm action={saveMyPhoto} className="flex flex-wrap items-end gap-3">
+          <ImageInput name="photo" label="Photo" initial={me.photo} round edit="photo" />
+          <Submit variant="ghost" pendingText="Saving…">Save photo</Submit>
+        </ActionForm>
+      </section>
       <Group title="Live now" ms={live} highlight />
       <Group title="Today" ms={todays} />
       <Group title="Upcoming" ms={upcoming} />

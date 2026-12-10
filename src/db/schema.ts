@@ -16,6 +16,8 @@ export const users = pgTable("users", {
   /** A captain (role "team") who also referees: opens the referee console with the same login. */
   canReferee: boolean("can_referee").notNull().default(false),
   phone: text("phone"),
+  /** Profile photo (small JPEG data URL). Referees add their own; shown on match pages. */
+  photo: text("photo"),
   active: boolean("active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   /** When a referee watched or skipped the "how to referee" video (it opens automatically until then). */
