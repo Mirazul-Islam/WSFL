@@ -35,7 +35,7 @@ type F = { no: number; date: string; time: string | null; field: string | null; 
 export const WINTER_2026_FIXTURES: F[] = [
   { no: 1, date: "2026-12-08", time: "23:00", field: "Field 2", stage: "crossover", home: "Bora Bora", away: "223 VIII Shadow Leopards" },
   { no: 2, date: "2026-12-10", time: "23:00", field: "Field 2", stage: "crossover", home: "CICrack FC", away: "Moshe FC" },
-  { no: 3, date: "2026-12-14", time: "23:00", field: "Field 1", stage: "crossover", home: "Shaheen FC", away: "Banu Umayyah" },
+  { no: 3, date: "2026-12-12", time: "00:00", field: "Field 3", stage: "crossover", home: "Shaheen FC", away: "Banu Umayyah" },
   { no: 4, date: "2026-12-14", time: "23:00", field: "Field 2", stage: "crossover", home: "Halifax Eagles", away: "Inter de Halifax" },
   { no: 5, date: "2026-12-14", time: "23:00", field: "Field 3", stage: "group", home: "223 VIII Shadow Leopards", away: "Moshe FC" },
   { no: 6, date: "2026-12-15", time: "23:00", field: "Field 2", stage: "group", home: "Bora Bora", away: "Halifax Eagles" },
