@@ -3,14 +3,15 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { FacebookIcon, InstagramIcon, MailIcon, TiktokIcon, WhatsappIcon } from "@/components/icons";
 import { DesktopNav, MobileNav } from "@/components/site-nav";
-import { NAV } from "@/lib/nav";
+import { MORE_NAV, NAV } from "@/lib/nav";
+import { getSponsors } from "@/lib/sponsors";
 import { LEAGUE } from "@/lib/league";
 import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const me = await getCurrentUser();
+  const [me, sponsorList] = await Promise.all([getCurrentUser(), getSponsors()]);
   const dashboard = me ? (me.role === "admin" ? "/admin" : me.role === "referee" ? "/referee" : me.role === "team" ? "/my-team" : null) : null;
   return (
     <div className="flex min-h-dvh flex-col">
@@ -50,6 +51,32 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main className="flex-1">{children}</main>
 
       <footer className="mt-24 border-t border-line bg-surface">
+        {sponsorList.length > 0 && (
+          <div className="border-b border-line">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-4 px-4 py-6 sm:px-6">
+              <Link href="/sponsors" className="eyebrow shrink-0 hover:text-gold-2">
+                Supported by
+              </Link>
+              {sponsorList.map((s) => {
+                const body = s.logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={s.logo} alt={s.name} title={s.name} className="h-12 w-12 object-contain opacity-80 transition hover:opacity-100" />
+                ) : (
+                  <span className="display text-xl text-muted transition hover:text-fg">{s.name}</span>
+                );
+                return s.url ? (
+                  <a key={s.id} href={s.url} target="_blank" rel="noreferrer sponsored">
+                    {body}
+                  </a>
+                ) : (
+                  <Link key={s.id} href="/sponsors">
+                    {body}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-4">
@@ -76,6 +103,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               <li>
                 <Link href="/laws" className="hover:text-fg">Laws of the Game</Link>
               </li>
+              {MORE_NAV.map((n) => (
+                <li key={n.href}>
+                  <Link href={n.href} className="hover:text-fg">{n.label}</Link>
+                </li>
+              ))}
             </ul>
           </div>
           <div>

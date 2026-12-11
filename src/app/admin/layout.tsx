@@ -30,6 +30,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/share", label: "Instagram" },
         { href: "/admin/discipline", label: "Discipline" },
         { href: "/admin/referees", label: "Referees" },
+        { href: "/admin/sponsors", label: "Sponsors" },
         { href: "/admin/users", label: "Staff accounts" },
         { href: "/admin/season", label: "Season" },
         { href: "/admin/activity", label: "Activity log" },

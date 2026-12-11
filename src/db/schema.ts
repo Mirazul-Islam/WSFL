@@ -231,6 +231,23 @@ export const emailLog = pgTable(
   (t) => [index("email_log_created_idx").on(t.createdAt)],
 );
 
+export type SponsorTier = "title" | "gold" | "partner";
+
+/** League sponsors, shown on /sponsors and in the site footer. Managed in Admin -> Sponsors. */
+export const sponsors = pgTable("sponsors", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  tier: text("tier").$type<SponsorTier>().notNull().default("partner"),
+  /** Logo as a small PNG data URL (cleaned up in the browser before upload). */
+  logo: text("logo"),
+  url: text("url"),
+  blurb: text("blurb"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+export type Sponsor = typeof sponsors.$inferSelect;
+
 /** Messages from the public contact form. Kept even if the email notification fails. */
 export const contactMessages = pgTable("contact_messages", {
   id: serial("id").primaryKey(),

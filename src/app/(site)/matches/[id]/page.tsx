@@ -291,7 +291,7 @@ export default async function MatchPage({ params }: Params) {
               })}
             </div>
             {m.referee && (
-              <div className="mt-4 flex items-center gap-3 text-sm text-muted">
+              <Link href="/officials" className="mt-4 flex w-fit items-center gap-3 text-sm text-muted hover:text-fg">
                 {m.referee.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={m.referee.photo} alt="" className="size-10 rounded-full object-cover ring-2 ring-line-2" />
@@ -304,7 +304,7 @@ export default async function MatchPage({ params }: Params) {
                   <span className="block text-[10px] uppercase tracking-widest text-subtle">Referee</span>
                   <span className="font-semibold text-fg">{m.referee.name}</span>
                 </span>
-              </div>
+              </Link>
             )}
           </section>
         </div>

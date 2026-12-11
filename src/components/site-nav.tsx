@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { NAV } from "@/lib/nav";
+import { MORE_NAV, NAV } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 
@@ -47,9 +47,9 @@ export function MobileNav({ dashboard }: { dashboard: string | null }) {
         </svg>
       </button>
       {open && (
-        <div className="fixed inset-x-0 top-16 z-50 border-b border-line bg-ink/95 p-4 backdrop-blur-xl">
+        <div className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-ink/95 p-4 backdrop-blur-xl">
           <nav className="grid gap-1">
-            {[{ href: "/", label: "Home" }, ...NAV].map((n) => (
+            {[{ href: "/", label: "Home" }, ...NAV, ...MORE_NAV].map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
