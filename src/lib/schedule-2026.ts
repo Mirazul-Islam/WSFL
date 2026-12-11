@@ -35,7 +35,7 @@ type F = { no: number; date: string; time: string | null; field: string | null; 
 export const WINTER_2026_FIXTURES: F[] = [
   { no: 1, date: "2026-12-08", time: "23:00", field: "Field 2", stage: "crossover", home: "Bora Bora", away: "223 VIII Shadow Leopards" },
   { no: 2, date: "2026-12-10", time: "23:00", field: "Field 2", stage: "crossover", home: "CICrack FC", away: "Moshe FC" },
-  { no: 3, date: "2026-12-12", time: "00:00", field: "Field 3", stage: "crossover", home: "Shaheen FC", away: "Banu Umayyah" },
+  { no: 3, date: "2026-12-14", time: "23:00", field: "Field 1", stage: "crossover", home: "Shaheen FC", away: "Banu Umayyah" },
   { no: 4, date: "2026-12-14", time: "23:00", field: "Field 2", stage: "crossover", home: "Halifax Eagles", away: "Inter de Halifax" },
   { no: 5, date: "2026-12-14", time: "23:00", field: "Field 3", stage: "group", home: "223 VIII Shadow Leopards", away: "Moshe FC" },
   { no: 6, date: "2026-12-15", time: "23:00", field: "Field 2", stage: "group", home: "Bora Bora", away: "Halifax Eagles" },
@@ -55,10 +55,10 @@ export const WINTER_2026_FIXTURES: F[] = [
   { no: 20, date: "2026-12-30", time: "22:00", field: "Field 1", stage: "group", home: "Banu Umayyah", away: "Moshe FC" },
   { no: 21, date: "2027-01-04", time: "23:00", field: "Field 2", stage: "group", home: "Halifax Eagles", away: "CICrack FC" },
   { no: 22, date: "2027-01-07", time: "23:00", field: "Field 1", stage: "group", home: "Bora Bora", away: "Halifax Falcons" },
-  { no: 23, date: "2027-01-09", time: "00:00", field: "Field 1", stage: "group", home: "Iconic", away: "Moshe FC" },
+  { no: 23, date: "2026-12-17", time: "23:00", field: "Field 1", stage: "group", home: "Iconic", away: "Moshe FC" },
   { no: 24, date: "2027-01-18", time: "23:00", field: "Field 1", stage: "group", home: "Inter de Halifax", away: "Banu Umayyah" },
   { no: 25, date: "2027-01-21", time: "23:00", field: "Field 3", stage: "group", home: "Shaheen FC", away: "CICrack FC" },
-  { no: 26, date: "2027-01-23", time: null, field: null, stage: "semi", home: "A1", away: "B2" },
+  { no: 26, date: "2027-01-28", time: null, field: null, stage: "semi", home: "A1", away: "B2" },
   { no: 27, date: "2027-01-25", time: null, field: null, stage: "semi", home: "A2", away: "B1" },
   { no: 28, date: "2027-02-03", time: null, field: null, stage: "final", home: "Winner SF1", away: "Winner SF2" },
 ];
