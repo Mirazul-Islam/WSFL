@@ -15,8 +15,6 @@ export const LEAGUE = {
   timeZone: "America/Halifax",
   venue: "BMO Centre",
   email: "wisegroupp@gmail.com",
-  whatsapp: "902-800-9986",
-  whatsappLink: "https://wa.me/19028009986",
   instagram: "wise_SFL",
   instagramUrl: "https://instagram.com/wise_SFL",
   /** Facebook group: "Wise Group Community Sports Events (HFX_SFL)". */

@@ -84,7 +84,7 @@ export default async function WaiverPage({ params, searchParams }: { params: Pro
         ))}
         {team.players.length === 0 && <p className="px-5 py-8 text-center text-muted">No players registered yet.</p>}
       </div>
-      <p className="mt-6 text-sm text-subtle">Not on the list? Ask your captain to add you, or message the league on WhatsApp ({LEAGUE.whatsapp}).</p>
+      <p className="mt-6 text-sm text-subtle">Not on the list? Ask your captain to add you, or email the league at {LEAGUE.email}.</p>
     </div>
   );
 }

@@ -31,7 +31,7 @@ export default function PrivacyPage() {
               <li><strong>Players:</strong> name, team, shirt number, position, email, and optionally a mobile number and a player photo. Captains add these when they build their roster.</li>
               <li><strong>Player waiver:</strong> full legal name, date of birth, contact details, emergency contact, health information you choose to give (medical conditions, allergies, medications), parent or guardian details for players under 19, your signature(s), and the date, time, IP address and device/browser used to sign, as a record of the signature.</li>
               <li><strong>Match records:</strong> goals, cards, suspensions, lineups and statistics, entered by referees and captains.</li>
-              <li><strong>Contact form:</strong> your name, email, optional phone number, your message and your IP address (used only to stop spam).</li>
+              <li><strong>Contact form:</strong> your name, email, your message and your IP address (used only to stop spam).</li>
               <li><strong>Captain and staff accounts:</strong> name, email, password (stored only in scrambled, hashed form) and last sign-in time.</li>
             </ul>,
           ],

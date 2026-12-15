@@ -15,6 +15,7 @@ export default async function StandingsPage() {
   const due = season ? (await getMatches(season.id)).some((m) => isDue(m)) : false;
   const pct = race && race.total ? Math.round((race.played / race.total) * 100) : 0;
   const winPts = season?.crossoverWinPoints ?? 1;
+  const drawPts = season?.crossoverDrawPoints ?? 0;
 
   return (
     <>
@@ -39,7 +40,7 @@ export default async function StandingsPage() {
           </h1>
           <p className="mt-4 max-w-2xl text-muted">
             Two groups of five. Every team plays five games: four in its group and one crossover against the opposite group. Group wins: 3 points (1 for a
-            draw). Crossover wins: {winPts} point{winPts === 1 ? "" : "s"}. Top {race?.qualifiers ?? 2} in each group go through to the semis.
+            draw). Crossover wins: {winPts} point{winPts === 1 ? "" : "s"}{drawPts ? <> ({drawPts} each for a draw)</> : null}. Top {race?.qualifiers ?? 2} in each group go through to the semis.
           </p>
 
           {race && race.total > 0 && (

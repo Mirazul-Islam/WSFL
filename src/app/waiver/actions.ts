@@ -141,7 +141,7 @@ export async function signWaiver(
     if (/unique|duplicate/i.test(msg))
       return { error: "This waiver has already been signed." };
     return {
-      error: `Sorry, your waiver couldn't be saved. Please try again in a minute, or WhatsApp the league on ${LEAGUE.whatsapp}. (Details: ${msg.slice(0, 160)})`,
+      error: `Sorry, your waiver couldn't be saved. Please try again in a minute, or email the league at ${LEAGUE.email}. (Details: ${msg.slice(0, 160)})`,
     };
   }
   await db

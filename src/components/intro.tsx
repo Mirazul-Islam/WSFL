@@ -23,6 +23,8 @@ export function Intro({ edition }: { edition: string }) {
   }, []);
 
   useLayoutEffect(() => {
+    // The intro is on screen now (or isn't playing): the pre-paint cover from the root layout can go.
+    document.documentElement.classList.remove("sfl-cover");
     if (phase === "done") return setShow(false);
     if (phase === "unknown") {
       const w = window as W;

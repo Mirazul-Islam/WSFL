@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { image } from "./image-column";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -17,7 +18,7 @@ export const users = pgTable("users", {
   canReferee: boolean("can_referee").notNull().default(false),
   phone: text("phone"),
   /** Profile photo (small JPEG data URL). Referees add their own; shown on match pages. */
-  photo: text("photo"),
+  photo: image("photo"),
   active: boolean("active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   /** When a referee watched or skipped the "how to referee" video (it opens automatically until then). */
@@ -58,7 +59,7 @@ export const teams = pgTable(
     shortName: text("short_name").notNull(),
     primaryColor: text("primary_color").notNull().default("#FFC21A"),
     secondaryColor: text("secondary_color").notNull().default("#0B0B0E"),
-    logo: text("logo"), // small data URL
+    logo: image("logo"), // small data URL
     captainName: text("captain_name"),
     contactEmail: text("contact_email"),
     contactPhone: text("contact_phone"),
@@ -86,7 +87,7 @@ export const players = pgTable(
     dateOfBirth: text("date_of_birth"),
     email: text("email"),
     phone: text("phone"),
-    photo: text("photo"),
+    photo: image("photo"),
     isCaptain: boolean("is_captain").notNull().default(false),
     status: text("status").$type<PlayerStatus>().notNull().default("active"),
     statusNote: text("status_note"),
@@ -239,7 +240,7 @@ export const sponsors = pgTable("sponsors", {
   name: text("name").notNull(),
   tier: text("tier").$type<SponsorTier>().notNull().default("partner"),
   /** Logo as a small PNG data URL (cleaned up in the browser before upload). */
-  logo: text("logo"),
+  logo: image("logo"),
   url: text("url"),
   blurb: text("blurb"),
   sortOrder: integer("sort_order").notNull().default(0),

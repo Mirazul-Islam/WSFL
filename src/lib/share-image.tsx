@@ -2,6 +2,9 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
+import { sql } from "drizzle-orm";
+import { db } from "@/db";
+import { imageUrl } from "@/db/image-column";
 import type { Team } from "@/db/schema";
 import { CURRENT_EDITION, LEAGUE, siteUrl } from "@/lib/league";
 import { contrastText, initials } from "@/lib/utils";
@@ -47,8 +50,22 @@ function loadAssets() {
   return assets;
 }
 
+/** Team logos reach pages as /img/… URLs (see db/image-column.ts); the image renderer needs the image itself. */
+const logoData = new Map<string, string>();
+async function loadLogos() {
+  try {
+    const res = (await db.execute(sql`SELECT logo FROM teams WHERE logo IS NOT NULL`)) as unknown as { rows: { logo: string }[] };
+    for (const r of res.rows) {
+      const url = imageUrl(r.logo);
+      if (url) logoData.set(url, r.logo);
+    }
+  } catch {
+    /* fall back to generated crests */
+  }
+}
+
 export async function render(format: Format, node: (crest: string) => React.ReactElement, filename: string) {
-  const { fonts, crest } = await loadAssets();
+  const [{ fonts, crest }] = await Promise.all([loadAssets(), loadLogos()]);
   return new ImageResponse(node(crest), {
     ...SIZES[format],
     fonts: fonts.map((f) => ({ name: f.name, data: f.data, weight: f.weight, style: "normal" as const })),
@@ -151,7 +168,8 @@ export function Badge({ team, size }: { team: BadgeTeam; size: number }) {
         ?
       </div>
     );
-  if (team.logo && !team.logo.startsWith("data:image/webp")) return <img src={team.logo} width={size} height={size} style={{ objectFit: "contain" }} alt="" />;
+  const logo = team.logo?.startsWith("/img/") ? logoData.get(team.logo) : team.logo;
+  if (logo && !logo.startsWith("data:image/webp")) return <img src={logo} width={size} height={size} style={{ objectFit: "contain" }} alt="" />;
   const label = (team.shortName || initials(team.name)).slice(0, 3);
   const h = size * 1.1;
   return (

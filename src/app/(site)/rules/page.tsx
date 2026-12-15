@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Rules", description: "How Wise SFL w
 export default async function RulesPage() {
   const season = await getActiveSeason();
   const xWin = season?.crossoverWinPoints ?? 1;
-  const xDraw = season?.crossoverDrawPoints ?? 0;
+  const xDraw = season?.crossoverDrawPoints ?? 1;
   const q = season?.qualifiersPerGroup ?? 2;
   const r = LEAGUE.roster;
 

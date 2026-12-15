@@ -128,6 +128,6 @@ function toHtml(m: Mail) {
 ${m.footnote ? `<p style="margin:14px 0 0;font-size:12px;color:#71717a">${esc(m.footnote)}</p>` : ""}
 </td></tr>
 <tr><td style="padding:16px 4px;font-size:12px;color:#71717a">${esc(LEAGUE.fullName)} · ${esc(LEAGUE.organizer)} · ${esc(LEAGUE.city)}<br>
-<a href="${esc(siteUrl())}" style="color:#FFC21A;text-decoration:none">${esc(siteUrl().replace(/^https?:\/\//, ""))}</a> · WhatsApp ${esc(LEAGUE.whatsapp)}</td></tr>
+<a href="${esc(siteUrl())}" style="color:#FFC21A;text-decoration:none">${esc(siteUrl().replace(/^https?:\/\//, ""))}</a></td></tr>
 </table></td></tr></table></body></html>`;
 }

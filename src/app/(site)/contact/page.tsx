@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ActionForm, Field, Submit } from "@/components/forms";
-import { FacebookIcon, InstagramIcon, MailIcon, TiktokIcon, WhatsappIcon } from "@/components/icons";
+import { FacebookIcon, InstagramIcon, MailIcon, TiktokIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { LEAGUE } from "@/lib/league";
 import { sendContact } from "./actions";
@@ -42,9 +42,6 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 <input name="email" type="email" className="input" required autoComplete="email" />
               </Field>
             </div>
-            <Field label="Phone (optional)">
-              <input name="phone" type="tel" className="input" autoComplete="tel" />
-            </Field>
             <Field label="Message">
               <textarea name="message" className="input" rows={6} required minLength={10} maxLength={4000} placeholder="Team name, how many players, questions…" />
             </Field>
@@ -56,16 +53,13 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <aside className="space-y-4">
           <div className="card p-6">
             <p className="eyebrow">Fastest reply</p>
-            <h2 className="display mt-2 text-3xl">WhatsApp us</h2>
-            <p className="mt-2 text-sm text-muted">On matchdays this is the quickest way to reach the organizers.</p>
-            <a className="btn-gold mt-4 w-full" href={LEAGUE.whatsappLink} target="_blank" rel="noreferrer">
-              <WhatsappIcon size={18} /> {LEAGUE.whatsapp}
+            <h2 className="display mt-2 text-3xl">Email us</h2>
+            <p className="mt-2 text-sm text-muted">Use the form or email the organizers directly. Captains can also reach us through their team group chat.</p>
+            <a className="btn-gold mt-4 w-full" href={`mailto:${LEAGUE.email}`}>
+              <MailIcon size={18} /> {LEAGUE.email}
             </a>
           </div>
           <div className="card grid gap-3 p-6 text-sm">
-            <a className="btn-ghost justify-start" href={`mailto:${LEAGUE.email}`}>
-              <MailIcon size={16} /> {LEAGUE.email}
-            </a>
             <a className="btn-ghost justify-start" href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer">
               <InstagramIcon size={16} /> @{LEAGUE.instagram}
             </a>

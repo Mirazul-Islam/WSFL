@@ -53,7 +53,7 @@ export async function sendContact(
       );
     if (recent.n >= 5)
       return {
-        error: `Too many messages from this connection. Please WhatsApp us on ${LEAGUE.whatsapp}.`,
+        error: `Too many messages from this connection. Please email us at ${LEAGUE.email}.`,
       };
   }
 
@@ -82,7 +82,6 @@ export async function sendContact(
       heading: `Thanks, ${name.split(" ")[0]}!`,
       lines: [
         `We've received your message about "${topic.toLowerCase()}" and will reply to this email address, usually within a day or two.`,
-        `Need something faster? WhatsApp us on ${LEAGUE.whatsapp}.`,
         `Your message:\n${message}`,
       ],
       cta: { label: "Visit Wise SFL", url: siteUrl() },

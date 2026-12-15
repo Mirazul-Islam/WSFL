@@ -12,7 +12,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <p className="eyebrow">{offline ? "Connection problem" : "Something went wrong"}</p>
       <h1 className="display text-3xl">{offline ? "Couldn't reach Wise SFL" : "That didn't work"}</h1>
       <p className="text-sm text-muted">
-        {offline ? "Check your internet connection, then try again." : "Please try again. If it keeps happening, WhatsApp the league on 902-800-9986."}
+        {offline ? "Check your internet connection, then try again." : "Please try again. If it keeps happening, email the league at wisegroupp@gmail.com."}
       </p>
       <div className="flex gap-2">
         <button className="btn-gold" onClick={() => reset()}>Try again</button>

@@ -357,6 +357,21 @@
 }
 
 /* ───────────── Home intro: "floodlights on" (≈2.8s, once per visit) ───────────── */
+/* Dark cover set from <head> before the first paint, until the intro itself is on screen (never longer than 6s). */
+html.sfl-cover body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  background: #050506;
+  animation: intro-fade-out 0.3s ease-out 6s forwards;
+}
+html.sfl-cover:has(.sfl-intro) body::after {
+  display: none;
+}
+@keyframes intro-fade-out {
+  to { opacity: 0; visibility: hidden; }
+}
 .sfl-intro {
   animation: intro-exit 0.65s cubic-bezier(0.7, 0, 0.2, 1) 2.2s forwards;
 }

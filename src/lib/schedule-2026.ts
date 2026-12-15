@@ -13,7 +13,7 @@ export const WINTER_2026 = {
   paymentDeadline: "2026-12-02",
   qualifiersPerGroup: 2,
   crossoverWinPoints: 1,
-  crossoverDrawPoints: 0,
+  crossoverDrawPoints: 1,
 };
 
 type T = { name: string; short: string; group: "A" | "B"; c1: string; c2: string };
