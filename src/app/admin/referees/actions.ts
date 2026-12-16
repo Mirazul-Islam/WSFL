@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { matches, users, type User } from "@/db/schema";
 import { audit, hashPassword, requireAdmin } from "@/lib/auth";
+import { validImage } from "@/lib/images";
 import { mailReady, sendMail, validEmail } from "@/lib/mail";
 import { refereeScheduleMail } from "@/lib/mail-templates";
 import { getActiveSeason } from "@/lib/queries";
@@ -130,4 +131,21 @@ export async function importReferees(_: RefImportState, fd: FormData): Promise<R
   revalidatePath("/admin", "layout");
   revalidatePath("/referee");
   return { saved: true, rows, open, mailed, replaced };
+}
+
+/** Admin uploads (or removes) a referee's photo. Shown on match pages and the Match officials page. */
+export async function setRefereePhoto(userId: number, _: { ok?: string; error?: string } | null, fd: FormData): Promise<{ ok?: string; error?: string }> {
+  const me = await requireAdmin();
+  let photo: string | null;
+  try {
+    photo = validImage((fd.get("photo") as string) || null, 300, false);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "That image didn't work." };
+  }
+  const [u] = await db.update(users).set({ photo }).where(eq(users.id, userId)).returning({ name: users.name });
+  if (!u) return { error: "Referee not found." };
+  await audit(me.id, photo ? "referee.photo_set_by_admin" : "referee.photo_removed_by_admin", { userId, name: u.name });
+  revalidatePath("/admin/referees");
+  revalidatePath("/officials");
+  return { ok: photo ? `Photo saved for ${u.name}.` : `Photo removed for ${u.name}.` };
 }

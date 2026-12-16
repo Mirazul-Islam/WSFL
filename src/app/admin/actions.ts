@@ -302,7 +302,8 @@ export async function deleteMatch(id: number) {
 /** Record a no-show / forfeit: 3–0 to the opponent, optional 5-point deduction (handbook). */
 export async function recordForfeit(matchId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const me = await requireAdmin();
-  const side = str(fd, "side") as "home" | "away" | "";
+  const side = str(fd, "side") as "home" | "away" | "both" | "";
+  if (side && !["home", "away", "both"].includes(side)) return { error: "Pick the team that didn't show up." };
   const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
   if (!m) return { error: "Match not found." };
   if (!side) {
@@ -313,10 +314,12 @@ export async function recordForfeit(matchId: number, _: ActionResult, fd: FormDa
   }
   await db.update(matches).set({ forfeitBy: side, status: "finished", endedAt: m.endedAt ?? new Date(), updatedAt: new Date() }).where(eq(matches.id, matchId));
   await recalcScore(matchId);
-  const offender = side === "home" ? m.homeTeamId : m.awayTeamId;
+  const offenders = (side === "both" ? [m.homeTeamId, m.awayTeamId] : [side === "home" ? m.homeTeamId : m.awayTeamId]).filter((t): t is number => !!t);
   const pts = optInt(fd, "deduct") ?? 0;
-  if (offender && pts > 0) {
-    await db.insert(deductions).values({ seasonId: m.seasonId, teamId: offender, matchId, points: pts, reason: str(fd, "reason") || "Missed match (no-show)", createdBy: me.id });
+  if (pts > 0) {
+    for (const teamId of offenders) {
+      await db.insert(deductions).values({ seasonId: m.seasonId, teamId, matchId, points: pts, reason: str(fd, "reason") || "Missed match (no-show)", createdBy: me.id });
+    }
   }
   await audit(me.id, "match.forfeit", { matchId, side, deduct: pts });
   refresh();

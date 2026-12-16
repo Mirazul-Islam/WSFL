@@ -134,6 +134,13 @@
       "when": 1797351243206,
       "tag": "20261215161403_dec14_ninth_goal",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797423948667,
+      "tag": "20261216122548_sponsor_squareplay",
+      "breakpoints": true
     }
   ]
 }

@@ -145,7 +145,7 @@ export default async function MatchPage({ params }: Params) {
                     <LiveClock {...clock} />
                   </span>
                 ) : m.status === "finished" ? (
-                  <span className="pill bg-white/10 py-1 text-sm font-semibold text-fg">{m.forfeitBy ? "Awarded" : "Full time"}</span>
+                  <span className="pill bg-white/10 py-1 text-sm font-semibold text-fg">{m.forfeitBy === "both" ? "No-show" : m.forfeitBy ? "Awarded" : "Full time"}</span>
                 ) : m.status === "postponed" ? (
                   <span className="pill bg-amber-500/15 py-1 text-sm text-amber-300">Postponed</span>
                 ) : m.status === "cancelled" ? (
@@ -222,7 +222,9 @@ export default async function MatchPage({ params }: Params) {
           <Feed m={m} live={live} played={played} nowLabel={now?.label} />
           {m.status === "finished" && m.forfeitBy && (
             <p className="mt-4 text-sm text-muted">
-              Result awarded 3–0 after {m.forfeitBy === "home" ? m.homeTeam?.name : m.awayTeam?.name} forfeited. Forfeit goals count toward team totals only.
+              {m.forfeitBy === "both"
+                ? "Neither team showed up. Recorded as a loss for both, with no points."
+                : <>Result awarded 3–0 after {m.forfeitBy === "home" ? m.homeTeam?.name : m.awayTeam?.name} forfeited. Forfeit goals count toward team totals only.</>}
             </p>
           )}
         </section>

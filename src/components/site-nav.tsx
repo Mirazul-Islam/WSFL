@@ -18,8 +18,8 @@ export function DesktopNav() {
             key={n.href}
             href={n.href}
             className={cn(
-              "relative rounded-lg px-3.5 py-2 text-sm font-semibold uppercase tracking-wider text-muted transition hover:text-fg",
-              active && "text-fg after:absolute after:inset-x-3.5 after:-bottom-[17px] after:h-[3px] after:rounded-t after:bg-gold",
+              "relative whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-semibold uppercase tracking-wider text-muted transition hover:text-fg xl:px-3.5",
+              active && "text-fg after:absolute after:inset-x-2.5 xl:after:inset-x-3.5 after:-bottom-[17px] after:h-[3px] after:rounded-t after:bg-gold",
             )}
           >
             {n.label}

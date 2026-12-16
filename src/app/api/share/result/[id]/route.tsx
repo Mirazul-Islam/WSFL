@@ -90,7 +90,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
             </div>
           )}
           {m.forfeitBy && (
-            <div style={{ display: "flex", marginTop: 22, fontSize: story ? 30 : 24, fontWeight: 700, color: MUTED, letterSpacing: 3, textTransform: "uppercase" }}>Awarded · forfeit</div>
+            <div style={{ display: "flex", marginTop: 22, fontSize: story ? 30 : 24, fontWeight: 700, color: MUTED, letterSpacing: 3, textTransform: "uppercase" }}>{m.forfeitBy === "both" ? "Not played · both forfeited" : "Awarded · forfeit"}</div>
           )}
           {(homeScorers.length > 0 || awayScorers.length > 0) && (
             <div style={{ display: "flex", width: "100%", gap: 60, marginTop: story ? 60 : 34, paddingTop: story ? 40 : 26, borderTop: `2px solid ${LINE}` }}>

@@ -29,7 +29,13 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
       <AdminHeader title={`${home} v ${away}`} sub={m.status === "scheduled" ? "Not started" : `${m.homeScore}–${m.awayScore} · ${m.status}`}>
         <Link href={`/referee/matches/${m.id}`} className="btn-gold">Open live console</Link>
         <Link href={`/matches/${m.id}`} className="btn-ghost" target="_blank">Public page ↗</Link>
+        <a href="#forfeit" className="btn-ghost">No-show / forfeit ↓</a>
       </AdminHeader>
+      {m.forfeitBy && (
+        <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+          {m.forfeitBy === "both" ? "Recorded as a forfeit by both teams: 0–0, no points for either." : `Recorded as a forfeit by ${m.forfeitBy === "home" ? home : away}: 3–0 to ${m.forfeitBy === "home" ? away : home}.`}
+        </p>
+      )}
 
       <Panel title="Match details">
         <MatchForm match={m} seasonId={m.seasonId} teams={teamList} groups={groupList} referees={refs.filter((r) => r.active || r.id === m.refereeId)} />
@@ -53,13 +59,18 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
           </ul>
         </Panel>
         <Panel title="No-show / forfeit">
-          <p className="mb-4 text-sm text-muted">Handbook: a missed match is a 3–0 win for the opponent and a 5-point deduction for the absent team. Forfeit goals don&apos;t count toward player stats.</p>
+          <span id="forfeit" className="block scroll-mt-24" />
+          <p className="mb-4 text-sm text-muted">
+            Handbook: a missed match is a 3–0 win for the opponent and a 5-point deduction for the absent team. If neither team shows up, it&apos;s 0–0, a loss for
+            both and no points (the deduction applies to both). Forfeit goals don&apos;t count toward player stats.
+          </p>
           <ActionForm action={recordForfeit.bind(null, m.id)} className="grid gap-4 sm:grid-cols-2" confirm="Record this forfeit?">
             <Field label="Team that forfeited">
               <select className="input" name="side" defaultValue={m.forfeitBy ?? ""}>
                 <option value="">— None (clear forfeit) —</option>
                 <option value="home">{home}</option>
                 <option value="away">{away}</option>
+                <option value="both">Both teams (neither showed up)</option>
               </select>
             </Field>
             <Field label="Points to deduct"><input className="input" type="number" name="deduct" min={0} defaultValue={5} /></Field>

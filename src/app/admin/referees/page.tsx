@@ -2,6 +2,9 @@ import { eq, or } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { setRefereePhoto } from "@/app/admin/referees/actions";
+import { ActionForm, Submit } from "@/components/forms";
+import { ImageInput } from "@/components/image-input";
 import { RefereeImport } from "@/components/referee-import";
 import { ResetPassword } from "@/components/reset-password";
 import { AdminHeader, Panel } from "@/components/staff-shell";
@@ -58,6 +61,13 @@ export default async function RefereesPage() {
                   </span>
                 </span>
                 <ResetPassword id={r.id} compact />
+                <details className="open:w-full">
+                  <summary className="btn-ghost btn-sm cursor-pointer list-none">{r.photo ? "Change photo" : "Add photo"}</summary>
+                  <ActionForm action={setRefereePhoto.bind(null, r.id)} className="mt-3 flex flex-wrap items-end gap-3">
+                    <ImageInput name="photo" label={`Photo of ${r.name}`} initial={r.photo} round edit="photo" />
+                    <Submit className="btn-sm">Save photo</Submit>
+                  </ActionForm>
+                </details>
               </li>
             ))}
           </ul>

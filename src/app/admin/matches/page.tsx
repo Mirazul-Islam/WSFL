@@ -67,7 +67,7 @@ export default async function AdminMatches({ searchParams }: { searchParams: Pro
                   </span>
                   <span className="hidden text-xs text-muted md:block">{m.stage === "group" && m.groupName ? `Group ${m.groupName}` : STAGE_LABEL[m.stage]}{m.field ? ` · ${m.field}` : ""}</span>
                   <span className={cn("hidden text-xs md:block", m.refereeId ? "text-muted" : "text-amber-300")}>{refs.find((r) => r.id === m.refereeId)?.name ?? "No referee"}</span>
-                  <span className={cn("pill justify-self-end", m.status === "finished" ? "bg-surface-3 text-muted" : m.status === "live" || m.status === "halftime" ? "bg-live/15 text-live" : m.status === "scheduled" ? "bg-gold/10 text-gold" : "bg-amber-500/15 text-amber-300")}>{STATUS_LABEL[m.status]}</span>
+                  <span className={cn("pill justify-self-end", m.status === "finished" ? "bg-surface-3 text-muted" : m.status === "live" || m.status === "halftime" ? "bg-live/15 text-live" : m.status === "scheduled" ? "bg-gold/10 text-gold" : "bg-amber-500/15 text-amber-300")}>{m.forfeitBy ? "Forfeit" : STATUS_LABEL[m.status]}</span>
                 </Link>
               ))}
             </div>

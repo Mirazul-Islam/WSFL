@@ -20,22 +20,22 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Logo />
           <DesktopNav />
           <div className="flex items-center gap-2">
-            <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="hidden size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg sm:grid">
+            <a href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="hidden size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg sm:grid lg:hidden xl:grid">
               <InstagramIcon />
             </a>
-            <a href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer" aria-label="TikTok" className="hidden size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg sm:grid">
+            <a href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer" aria-label="TikTok" className="hidden size-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-fg sm:grid lg:hidden xl:grid">
               <TiktokIcon />
             </a>
             {dashboard ? (
-              <Link href={dashboard} className="btn-gold hidden sm:inline-flex">
+              <Link href={dashboard} className="btn-gold hidden whitespace-nowrap sm:inline-flex">
                 Dashboard
               </Link>
             ) : (
               <>
-                <Link href="/login" className="btn-ghost hidden sm:inline-flex">
+                <Link href="/login" className="btn-ghost hidden whitespace-nowrap sm:inline-flex">
                   Log in
                 </Link>
-                <Link href="/matches" className="btn-gold hidden sm:inline-flex">
+                <Link href="/matches" className="btn-gold hidden whitespace-nowrap sm:inline-flex lg:hidden xl:inline-flex">
                   Fixtures
                 </Link>
               </>
@@ -58,11 +58,12 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
                 Supported by
               </Link>
               {sponsorList.map((s) => {
-                const body = s.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={s.logo} alt={s.name} title={s.name} className="h-12 w-12 object-contain opacity-80 transition hover:opacity-100" />
-                ) : (
-                  <span className="display text-xl text-muted transition hover:text-fg">{s.name}</span>
+                const body = (
+                  <span className="flex items-center gap-3 opacity-85 transition hover:opacity-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {s.logo && <img src={s.logo} alt="" className="h-11 w-11 object-contain" />}
+                    <span className="display text-xl text-fg">{s.name}</span>
+                  </span>
                 );
                 return s.url ? (
                   <a key={s.id} href={s.url} target="_blank" rel="noreferrer sponsored">

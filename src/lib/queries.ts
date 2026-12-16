@@ -83,6 +83,13 @@ export function computeStandings(
     ];
     for (const { r, gf, ga } of sides) {
       if (!r) continue; // opponent is in the other group's table
+      if (m.forfeitBy === "both") {
+        // Neither team showed up: a loss for both, no points.
+        r.played++;
+        r.lost++;
+        r.form.push("L");
+        continue;
+      }
       r.played++;
       r.gf += gf;
       r.ga += ga;
@@ -299,6 +306,7 @@ export async function recalcScore(matchId: number) {
   let home = 0, away = 0;
   if (m.forfeitBy === "home") away = 3;
   else if (m.forfeitBy === "away") home = 3;
+  else if (m.forfeitBy === "both") { /* neither team showed up: 0–0, no points */ }
   else {
     const evs = await db.query.matchEvents.findMany({ where: eq(matchEvents.matchId, matchId) });
     for (const e of evs) {

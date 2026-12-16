@@ -162,7 +162,7 @@ export const matches = pgTable(
     awayScore: integer("away_score").notNull().default(0),
     homePens: integer("home_pens"),
     awayPens: integer("away_pens"),
-    forfeitBy: text("forfeit_by").$type<"home" | "away" | null>(),
+    forfeitBy: text("forfeit_by").$type<"home" | "away" | "both" | null>(), // both = neither team showed up
     streamUrl: text("stream_url"),
     notes: text("notes"),
     refereeReport: text("referee_report"),
