@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { contactMessages } from "@/db/schema";
 import { deleteMessage, setMessageHandled } from "@/app/admin/email-actions";
 import { ActionButton } from "@/components/forms";
-import { AdminHeader } from "@/components/staff-shell";
+import { AdminHeader, Empty } from "@/components/staff-shell";
 import { formatFull } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,13 @@ export default async function Messages() {
             <p className="mt-3 whitespace-pre-line rounded-xl bg-surface-2 px-4 py-3 text-sm leading-relaxed">{m.message}</p>
           </article>
         ))}
-        {rows.length === 0 && <p className="card px-5 py-12 text-center text-muted">No messages yet. They&apos;ll show up here (and in the Gmail inbox) when someone uses the contact form.</p>}
+        {rows.length === 0 && (
+          <div className="card">
+            <Empty icon="✉" title="No messages yet">
+              Messages from the website&apos;s contact form show up here (and in the Gmail inbox).
+            </Empty>
+          </div>
+        )}
       </div>
     </div>
   );

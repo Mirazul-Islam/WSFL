@@ -92,9 +92,10 @@ export default async function WaiverPage({ params, searchParams }: { params: Pro
 function Intro({ title, sub, note, children }: { title: string; sub: React.ReactNode; note?: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="eyebrow">{WAIVER_TITLE}</p>
+      <p className="eyebrow">Player waiver</p>
       <h1 className="display mt-3 text-4xl sm:text-5xl">{title}</h1>
       <div className="mt-2 text-muted">{sub}</div>
+      <p className="mt-2 text-[11px] uppercase leading-relaxed tracking-wider text-subtle">{WAIVER_TITLE}</p>
       <p className="mt-4 text-sm text-muted">{note ? `${note} ` : ""}Takes about 2 minutes. Fill in your details, read each section, and sign with your finger.</p>
       <div className="mt-8">{children}</div>
     </div>

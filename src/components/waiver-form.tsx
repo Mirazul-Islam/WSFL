@@ -22,6 +22,7 @@ export function WaiverForm({ token, defaults, preview = false }: { token: string
   const [agreed, setAgreed] = useState<Record<string, boolean>>({});
   const minor = /^\d{4}-\d{2}-\d{2}$/.test(dob) && age(dob) < 19;
   const done = WAIVER_SECTIONS.filter((s) => agreed[s.id]).length;
+  const [reread, setReread] = useState<Record<string, boolean>>({});
   const today = new Date().toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "America/Halifax" });
 
   return (
@@ -91,12 +92,30 @@ export function WaiverForm({ token, defaults, preview = false }: { token: string
         <div className="space-y-3">
           {WAIVER_SECTIONS.map((s) => (
             <div key={s.id} className={cn("rounded-2xl border p-5 transition", agreed[s.id] ? "border-win/30 bg-win/[.04]" : "border-line bg-surface-2")}>
-              <h3 className="font-semibold text-gold-2">{s.title}</h3>
-              <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted">
-                {s.body.map((b, i) => (
-                  <p key={i}>{b}</p>
-                ))}
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="font-semibold text-gold-2">{s.title}</h3>
+                {agreed[s.id] && (
+                  <button
+                    type="button"
+                    onClick={() => setReread((r) => ({ ...r, [s.id]: !r[s.id] }))}
+                    className="shrink-0 text-xs font-semibold text-muted underline-offset-2 hover:text-fg hover:underline"
+                  >
+                    {reread[s.id] ? "Hide text" : "Read again"}
+                  </button>
+                )}
               </div>
+              {/* The text scrolls inside its own box so the page stays short; it folds away once agreed. */}
+              {(!agreed[s.id] || reread[s.id]) && (
+                <div className="relative mt-2">
+                  <div className="max-h-64 space-y-2 overflow-y-auto overscroll-contain pr-2 text-sm leading-relaxed text-muted">
+                    {s.body.map((b, i) => (
+                      <p key={i}>{b}</p>
+                    ))}
+                    <div className="h-4" />
+                  </div>
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface-2 to-transparent" />
+                </div>
+              )}
               <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-surface-3 px-4 py-3 text-sm font-medium">
                 <input
                   type="checkbox"
@@ -106,7 +125,10 @@ export function WaiverForm({ token, defaults, preview = false }: { token: string
                   onChange={(e) => setAgreed((a) => ({ ...a, [s.id]: e.target.checked }))}
                   className="mt-0.5 size-5 shrink-0 accent-[#FFC21A]"
                 />
-                I have read and agree to {s.title.replace(/^\d+\.\s*/, "").toLowerCase()}.
+                <span>
+                  I have read and agree to <span className="text-fg">{s.title.replace(/^\d+\.\s*/, "")}</span>
+                  {agreed[s.id] && <span className="ml-1.5 text-green-400">✓</span>}
+                </span>
               </label>
             </div>
           ))}

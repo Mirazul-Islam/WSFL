@@ -2,7 +2,13 @@
 
 import { safely } from "@/lib/net";
 import { useEffect, useState, useTransition } from "react";
-import { captainAddPlayer, captainEmailAllUnsigned, captainEmailInvite, captainRemovePlayer, captainUpdatePlayer } from "@/app/captain/actions";
+import {
+  captainAddPlayer,
+  captainEmailAllUnsigned,
+  captainEmailInvite,
+  captainRemovePlayer,
+  captainUpdatePlayer,
+} from "@/app/captain/actions";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 import { ImageInput } from "./image-input";
@@ -59,25 +65,57 @@ export function CaptainRoster({
     `Hi ${p.firstName}! You're on ${team.name} for Wise SFL ${team.season}. Please sign your player waiver before our first match (takes 2 minutes). This link is just for you: ${p.link}`;
   const unsigned = roster.filter((p) => !p.signedAt);
   const allLinks = `${team.name}: Wise SFL waivers. Find your name and tap YOUR link (it's personal, don't sign for anyone else):\n\n${unsigned
-    .map((p) => `${p.number != null ? `#${p.number} ` : ""}${p.firstName} ${p.lastName}: ${p.link}`)
+    .map(
+      (p) =>
+        `${p.number != null ? `#${p.number} ` : ""}${p.firstName} ${p.lastName}: ${p.link}`,
+    )
     .join("\n")}`;
-  const [captainFirst, ...captainRest] = (!hasCaptain && roster.length === 0 && captainName ? captainName : "").split(" ");
+  const [captainFirst, ...captainRest] = (
+    !hasCaptain && roster.length === 0 && captainName ? captainName : ""
+  ).split(" ");
 
-  return (
-    <div className="space-y-6">
+  const addForm = (
+    <>
       {roster.length < max ? (
-        <section className="card p-5 sm:p-6">
-          <h2 className="display text-2xl">{roster.length === 0 ? "Start with yourself" : "Add a player"}</h2>
-          <ActionForm action={captainAddPlayer.bind(null, token)} resetOnSuccess className="mt-4">
+        <section id="add-player" className="card scroll-mt-24 p-5 sm:p-6">
+          <h2 className="display text-2xl">
+            {roster.length === 0 ? "Start with yourself" : "Add a player"}
+          </h2>
+          <ActionForm
+            action={captainAddPlayer.bind(null, token)}
+            resetOnSuccess
+            className="mt-4"
+          >
             <div className="grid grid-cols-6 gap-3">
               <Field label="First name" className="col-span-3">
-                <input className="input" name="firstName" required autoComplete="off" autoCapitalize="words" defaultValue={captainFirst} />
+                <input
+                  className="input"
+                  name="firstName"
+                  required
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  defaultValue={captainFirst}
+                />
               </Field>
               <Field label="Last name" className="col-span-3">
-                <input className="input" name="lastName" required autoComplete="off" autoCapitalize="words" defaultValue={captainRest.join(" ")} />
+                <input
+                  className="input"
+                  name="lastName"
+                  required
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  defaultValue={captainRest.join(" ")}
+                />
               </Field>
               <Field label="Shirt #" className="col-span-2">
-                <input className="input text-center" name="number" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} required />
+                <input
+                  className="input text-center"
+                  name="number"
+                  inputMode="numeric"
+                  pattern="[0-9]{1,2}"
+                  maxLength={2}
+                  required
+                />
               </Field>
               <Field label="Position" className="col-span-4">
                 <select className="input" name="position" defaultValue="">
@@ -88,20 +126,59 @@ export function CaptainRoster({
                   ))}
                 </select>
               </Field>
-              <Field label="Email" className="col-span-6 sm:col-span-3" hint={mailReady ? "We email them their waiver link." : "For their waiver link and league updates."}>
-                <input className="input" name="email" type="email" required autoComplete="off" placeholder="name@email.com" defaultValue={roster.length === 0 ? (captainEmail ?? "") : ""} />
+              <Field
+                label="Email"
+                className="col-span-6 sm:col-span-3"
+                hint={
+                  mailReady
+                    ? "We email them their waiver link."
+                    : "For their waiver link and league updates."
+                }
+              >
+                <input
+                  className="input"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="off"
+                  placeholder="name@email.com"
+                  defaultValue={roster.length === 0 ? (captainEmail ?? "") : ""}
+                />
               </Field>
-              <Field label="Mobile (optional)" className="col-span-6 sm:col-span-3" hint="To send their link by WhatsApp or text.">
-                <input className="input" name="phone" type="tel" autoComplete="off" placeholder="902-555-0123" />
+              <Field
+                label="Mobile (optional)"
+                className="col-span-6 sm:col-span-3"
+                hint="To send their link by WhatsApp or text."
+              >
+                <input
+                  className="input"
+                  name="phone"
+                  type="tel"
+                  autoComplete="off"
+                  placeholder="902-555-0123"
+                />
               </Field>
               <div className="col-span-6">
-                <ImageInput name="photo" label="Photo (optional)" round edit="photo" hint="A clear face photo. Shown on the site once they have signed their waiver." />
+                <ImageInput
+                  name="photo"
+                  label="Photo (optional)"
+                  round
+                  edit="photo"
+                  hint="A clear face photo. Shown on the site once they have signed their waiver."
+                />
               </div>
             </div>
-            {mailReady && roster.length > 0 && <input type="hidden" name="sendNow" value="on" />}
+            {mailReady && roster.length > 0 && (
+              <input type="hidden" name="sendNow" value="on" />
+            )}
             {!hasCaptain && (
               <label className="mt-4 flex items-center gap-3 rounded-xl bg-surface-2 px-4 py-3 text-sm font-medium">
-                <input type="checkbox" name="isCaptain" defaultChecked={roster.length === 0} className="size-5 accent-[#FFC21A]" />
+                <input
+                  type="checkbox"
+                  name="isCaptain"
+                  defaultChecked={roster.length === 0}
+                  className="size-5 accent-[#FFC21A]"
+                />
                 This is me, the captain
               </label>
             )}
@@ -109,26 +186,77 @@ export function CaptainRoster({
           </ActionForm>
         </section>
       ) : (
-        <p className="rounded-2xl border border-gold/40 bg-gold/5 px-5 py-4 text-sm text-gold">Your roster is full ({max} players). Remove an unsigned player to add someone else.</p>
+        <p className="rounded-2xl border border-gold/40 bg-gold/5 px-5 py-4 text-sm text-gold">
+          Your roster is full ({max} players). Remove an unsigned player to add
+          someone else.
+        </p>
       )}
-
+    </>
+  );
+  const list = (
+    <>
       <section>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <h2 className="display text-2xl">
-            Roster <span className="text-muted">{roster.length}/{max}</span>
+            Roster{" "}
+            <span className="text-muted">
+              {roster.length}/{max}
+            </span>
           </h2>
           <div className="flex flex-wrap gap-2">
-            {mailReady && unsigned.some((p) => p.email && !p.captain) && <EmailAll token={token} n={unsigned.filter((p) => p.email && !p.captain).length} />}
-            {unsigned.length > 1 && <CopyButton text={allLinks} label="Copy all links for the group chat" />}
+            {roster.length > 0 && roster.length < max && (
+              <a href="#add-player" className="btn-gold btn-sm">
+                + Add player
+              </a>
+            )}
+            {mailReady && unsigned.some((p) => p.email && !p.captain) && (
+              <EmailAll
+                token={token}
+                n={unsigned.filter((p) => p.email && !p.captain).length}
+              />
+            )}
+            {unsigned.length > 1 && (
+              <CopyButton
+                text={allLinks}
+                label="Copy all links for the group chat"
+              />
+            )}
           </div>
         </div>
         <ul className="space-y-2">
           {roster.map((p) => (
-            <Row key={p.id} p={p} token={token} message={message(p)} mailReady={mailReady} />
+            <Row
+              key={p.id}
+              p={p}
+              token={token}
+              message={message(p)}
+              mailReady={mailReady}
+            />
           ))}
-          {roster.length === 0 && <li className="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-sm text-muted">No players yet. Add yourself first, then your teammates.</li>}
+          {roster.length === 0 && (
+            <li className="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-sm text-muted">
+              No players yet. Add yourself first, then your teammates.
+            </li>
+          )}
         </ul>
       </section>
+    </>
+  );
+
+  // New roster: the form comes first. Once players are in, the roster leads and the form sits below it.
+  return (
+    <div className="space-y-6">
+      {roster.length === 0 ? (
+        <>
+          {addForm}
+          {list}
+        </>
+      ) : (
+        <>
+          {list}
+          {addForm}
+        </>
+      )}
     </div>
   );
 }
@@ -143,53 +271,120 @@ function EmailAll({ token, n }: { token: string; n: number }) {
         disabled={pending}
         className="btn-gold btn-sm"
         onClick={() => {
-          if (!window.confirm(`Email ${n} player${n === 1 ? "" : "s"} who haven't signed their personal waiver link?`)) return;
-          start(async () => setMsg((await safely(() => captainEmailAllUnsigned(token))) ?? null));
+          if (
+            !window.confirm(
+              `Email ${n} player${n === 1 ? "" : "s"} who haven't signed their personal waiver link?`,
+            )
+          )
+            return;
+          start(async () =>
+            setMsg(
+              (await safely(() => captainEmailAllUnsigned(token))) ?? null,
+            ),
+          );
         }}
       >
         {pending ? "Sending…" : `✉ Email all unsigned (${n})`}
       </button>
-      {msg && <span className={cn("mt-1 text-xs", msg.error ? "text-red-300" : "text-green-400")}>{msg.error ?? msg.ok}</span>}
+      {msg && (
+        <span
+          className={cn(
+            "mt-1 text-xs",
+            msg.error ? "text-red-300" : "text-green-400",
+          )}
+        >
+          {msg.error ?? msg.ok}
+        </span>
+      )}
     </span>
   );
 }
 
-function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string; message: string; mailReady: boolean }) {
+function Row({
+  p,
+  token,
+  message,
+  mailReady,
+}: {
+  p: RosterPlayer;
+  token: string;
+  message: string;
+  mailReady: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [canShare, setCanShare] = useState(false);
-  const [mailMsg, setMailMsg] = useState<{ ok?: string; error?: string } | null>(null);
+  const [mailMsg, setMailMsg] = useState<{
+    ok?: string;
+    error?: string;
+  } | null>(null);
   useEffect(() => setCanShare("share" in navigator), []);
   const wa = `https://wa.me/${p.phone ? digits(p.phone) : ""}?text=${encodeURIComponent(message)}`;
-  const sms = p.phone ? `sms:${p.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(message)}` : null;
+  const sms = p.phone
+    ? `sms:${p.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(message)}`
+    : null;
 
   return (
-    <li className={cn("overflow-hidden rounded-2xl border bg-surface", p.signedAt ? "border-win/25" : "border-line")}>
+    <li
+      className={cn(
+        "overflow-hidden rounded-2xl border bg-surface",
+        p.signedAt ? "border-win/25" : "border-line",
+      )}
+    >
       <div className="flex items-center gap-3 p-3 sm:p-4">
         {p.photo ? (
           <span className="relative size-12 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.photo} alt="" className={cn("size-12 rounded-xl object-cover ring-2", p.signedAt ? "ring-win/40" : "ring-line-2")} />
-            {p.number != null && <span className="absolute -bottom-1 -right-1 grid min-w-5 place-items-center rounded-md bg-ink px-1 font-display text-sm leading-5 text-fg ring-1 ring-line-2">{p.number}</span>}
+            <img
+              src={p.photo}
+              alt=""
+              className={cn(
+                "size-12 rounded-xl object-cover ring-2",
+                p.signedAt ? "ring-win/40" : "ring-line-2",
+              )}
+            />
+            {p.number != null && (
+              <span className="absolute -bottom-1 -right-1 grid min-w-5 place-items-center rounded-md bg-ink px-1 font-display text-sm leading-5 text-fg ring-1 ring-line-2">
+                {p.number}
+              </span>
+            )}
           </span>
         ) : (
-          <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl font-display text-2xl", p.signedAt ? "bg-win/15 text-green-400" : "bg-surface-3 text-fg")}>
+          <span
+            className={cn(
+              "grid size-12 shrink-0 place-items-center rounded-xl font-display text-2xl",
+              p.signedAt ? "bg-win/15 text-green-400" : "bg-surface-3 text-fg",
+            )}
+          >
             {p.number ?? "–"}
           </span>
         )}
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 truncate font-semibold">
             {p.firstName} {p.lastName}
-            {p.captain && <span className="rounded bg-gold px-1.5 text-[10px] font-bold text-ink">C</span>}
+            {p.captain && (
+              <span className="rounded bg-gold px-1.5 text-[10px] font-bold text-ink">
+                C
+              </span>
+            )}
           </p>
           <p className="truncate text-xs text-muted">
-            {p.signedAt ? <span className="text-green-400">✓ Signed {p.signedAt}</span> : <span className="text-amber-300">Waiting for signature</span>}
+            {p.signedAt ? (
+              <span className="text-green-400">✓ Signed {p.signedAt}</span>
+            ) : (
+              <span className="text-amber-300">Waiting for signature</span>
+            )}
             {p.position && ` · ${p.position}`}
             {!p.signedAt && p.emailedAt && ` · emailed ${p.emailedAt}`}
           </p>
         </div>
-        <button type="button" onClick={() => setEditing((e) => !e)} className="btn-ghost btn-sm shrink-0" aria-expanded={editing}>
+        <button
+          type="button"
+          onClick={() => setEditing((e) => !e)}
+          className="btn-ghost btn-sm shrink-0"
+          aria-expanded={editing}
+        >
           {editing ? "Close" : "Edit"}
         </button>
       </div>
@@ -203,7 +398,12 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
       )}
       {!p.signedAt && !p.captain && (
         <div className="flex flex-wrap gap-2 border-t border-line bg-surface-2/50 px-3 py-2.5 sm:px-4">
-          <a href={wa} target="_blank" rel="noreferrer" className="btn-sm inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 font-semibold text-[#0b2e17]">
+          <a
+            href={wa}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-sm inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 font-semibold text-[#0b2e17]"
+          >
             <WaIcon /> WhatsApp
           </a>
           {sms && (
@@ -217,18 +417,38 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
               disabled={pending}
               className="btn-ghost btn-sm"
               title={p.email}
-              onClick={() => start(async () => setMailMsg((await safely(() => captainEmailInvite(token, p.id))) ?? null))}
+              onClick={() =>
+                start(async () =>
+                  setMailMsg(
+                    (await safely(() => captainEmailInvite(token, p.id))) ??
+                      null,
+                  ),
+                )
+              }
             >
               {pending ? "Sending…" : "✉ Email"}
             </button>
           )}
           <CopyButton text={p.link} label="Copy link" />
           {canShare && (
-            <button type="button" className="btn-ghost btn-sm" onClick={() => navigator.share({ text: message }).catch(() => {})}>
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => navigator.share({ text: message }).catch(() => {})}
+            >
               Share…
             </button>
           )}
-          {mailMsg && <span className={cn("basis-full text-xs", mailMsg.error ? "text-red-300" : "text-green-400")}>{mailMsg.error ?? mailMsg.ok}</span>}
+          {mailMsg && (
+            <span
+              className={cn(
+                "basis-full text-xs",
+                mailMsg.error ? "text-red-300" : "text-green-400",
+              )}
+            >
+              {mailMsg.error ?? mailMsg.ok}
+            </span>
+          )}
         </div>
       )}
 
@@ -237,21 +457,47 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
           <ActionForm action={captainUpdatePlayer.bind(null, token, p.id)}>
             <div className="grid grid-cols-6 gap-3">
               <Field label="First name" className="col-span-3">
-                <input className="input" name="firstName" defaultValue={p.firstName} required autoCapitalize="words" />
+                <input
+                  className="input"
+                  name="firstName"
+                  defaultValue={p.firstName}
+                  required
+                  autoCapitalize="words"
+                />
               </Field>
               <Field label="Last name" className="col-span-3">
-                <input className="input" name="lastName" defaultValue={p.lastName} required autoCapitalize="words" />
+                <input
+                  className="input"
+                  name="lastName"
+                  defaultValue={p.lastName}
+                  required
+                  autoCapitalize="words"
+                />
               </Field>
               {p.signedAt && (
                 <p className="col-span-6 -mt-1 text-xs text-subtle">
-                  Fix spelling or nicknames here. Their signed waiver keeps the name they signed with; for a different person, add a new player.
+                  Fix spelling or nicknames here. Their signed waiver keeps the
+                  name they signed with; for a different person, add a new
+                  player.
                 </p>
               )}
               <Field label="Shirt #" className="col-span-2">
-                <input className="input text-center" name="number" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} required defaultValue={p.number ?? ""} />
+                <input
+                  className="input text-center"
+                  name="number"
+                  inputMode="numeric"
+                  pattern="[0-9]{1,2}"
+                  maxLength={2}
+                  required
+                  defaultValue={p.number ?? ""}
+                />
               </Field>
               <Field label="Position" className="col-span-4">
-                <select className="input" name="position" defaultValue={p.position ?? ""}>
+                <select
+                  className="input"
+                  name="position"
+                  defaultValue={p.position ?? ""}
+                >
                   {POSITIONS.map(([v, l]) => (
                     <option key={v} value={v}>
                       {l}
@@ -262,15 +508,35 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
               {!p.signedAt && (
                 <>
                   <Field label="Email" className="col-span-6 sm:col-span-3">
-                    <input className="input" name="email" type="email" required defaultValue={p.email ?? ""} />
+                    <input
+                      className="input"
+                      name="email"
+                      type="email"
+                      required
+                      defaultValue={p.email ?? ""}
+                    />
                   </Field>
-                  <Field label="Mobile (optional)" className="col-span-6 sm:col-span-3">
-                    <input className="input" name="phone" type="tel" defaultValue={p.phone ?? ""} />
+                  <Field
+                    label="Mobile (optional)"
+                    className="col-span-6 sm:col-span-3"
+                  >
+                    <input
+                      className="input"
+                      name="phone"
+                      type="tel"
+                      defaultValue={p.phone ?? ""}
+                    />
                   </Field>
                 </>
               )}
               <div className="col-span-6">
-                <ImageInput name="photo" label="Photo (optional)" initial={p.photo} round edit="photo" />
+                <ImageInput
+                  name="photo"
+                  label="Photo (optional)"
+                  initial={p.photo}
+                  round
+                  edit="photo"
+                />
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -281,9 +547,16 @@ function Row({ p, token, message, mailReady }: { p: RosterPlayer; token: string;
                   disabled={pending}
                   className="btn-danger ml-auto"
                   onClick={() => {
-                    if (!window.confirm(`Remove ${p.firstName} ${p.lastName} from the roster? Their link will stop working.`)) return;
+                    if (
+                      !window.confirm(
+                        `Remove ${p.firstName} ${p.lastName} from the roster? Their link will stop working.`,
+                      )
+                    )
+                      return;
                     start(async () => {
-                      const r = await safely(() => captainRemovePlayer(token, p.id));
+                      const r = await safely(() =>
+                        captainRemovePlayer(token, p.id),
+                      );
                       setError(r?.error ?? null);
                     });
                   }}

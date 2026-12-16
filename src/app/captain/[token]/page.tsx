@@ -15,7 +15,7 @@ import { LEAGUE, STAGE_LABEL, siteUrl } from "@/lib/league";
 import { getCurrentUser } from "@/lib/auth";
 import { mailReady } from "@/lib/mail";
 import { getMatches, getStandings, isLive, type MatchWithTeams } from "@/lib/queries";
-import { formatFull, kickoffDateTime } from "@/lib/time";
+import { formatShortDay, kickoffDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 type Tab = "overview" | "squad" | "players";
@@ -55,9 +55,9 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
     phone: p.phone,
     email: p.email,
     photo: p.photo,
-    emailedAt: p.inviteSentAt ? formatFull(p.inviteSentAt) : null,
+    emailedAt: p.inviteSentAt ? formatShortDay(p.inviteSentAt) : null,
     captain: p.isCaptain,
-    signedAt: p.waiver ? formatFull(p.waiver.signedAt) : null,
+    signedAt: p.waiver ? formatShortDay(p.waiver.signedAt) : null,
     link: `${siteUrl()}/waiver/${p.waiverToken}`,
   }));
   const signed = roster.filter((p) => p.signedAt).length;
@@ -75,7 +75,7 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
       <div className="flex items-center gap-4">
         <TeamBadge team={team} size={72} />
         <div className="min-w-0">
-          <p className="eyebrow">{team.season.name} · Captain</p>
+          <p className="eyebrow">Captain · {team.season.label || team.season.name}</p>
           <h1 className="display truncate text-4xl sm:text-5xl">{team.name}</h1>
           <p className="text-sm text-muted">
             {table && me ? `${ordinal(pos + 1)} in ${table.group.name === "League" ? "the league" : `Group ${table.group.name}`} · ${me.points} pts` : team.captainName ? `Captain: ${team.captainName}` : ""}
@@ -363,8 +363,8 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
       )}
 
       <p className="rounded-2xl border border-line bg-surface/60 px-5 py-4 text-xs leading-relaxed text-subtle">
-        🔒 Keep this page to yourself: anyone with its link or your login can change your roster. Once a player has signed, only the league can change their name or
-        remove them. Need help? Email the league at {LEAGUE.email}.
+        🔒 Keep this page to yourself: anyone with its link or your login can change your roster. You can fix a player&apos;s name at any time; once they have signed, only the league
+        can remove them. Need help? Email the league at {LEAGUE.email}.
       </p>
     </div>
   );

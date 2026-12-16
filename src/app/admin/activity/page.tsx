@@ -1,7 +1,7 @@
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLog } from "@/db/schema";
-import { AdminHeader } from "@/components/staff-shell";
+import { AdminHeader, Empty } from "@/components/staff-shell";
 import { formatFull } from "@/lib/time";
 
 export const metadata = { title: "Activity" };
@@ -23,7 +23,7 @@ export default async function Activity() {
                 <td className="max-w-md truncate text-xs text-muted">{r.details}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={4} className="py-10 text-center text-muted">No activity yet.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={4}><Empty icon="≡" title="No activity yet">Every change made by admins, referees and captains will be listed here.</Empty></td></tr>}
           </tbody>
         </table>
       </div>

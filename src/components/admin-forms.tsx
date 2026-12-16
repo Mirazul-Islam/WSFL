@@ -18,8 +18,8 @@ export function TeamForm({ team, groups, seasonId }: { team?: Team; groups: Grou
         </select>
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Primary colour"><input className="input h-[42px] p-1" type="color" name="primaryColor" defaultValue={team?.primaryColor ?? "#FFC21A"} /></Field>
-        <Field label="Secondary colour"><input className="input h-[42px] p-1" type="color" name="secondaryColor" defaultValue={team?.secondaryColor ?? "#0B0B0E"} /></Field>
+        <Field label="Primary colour"><input className="input" type="color" name="primaryColor" defaultValue={team?.primaryColor ?? "#FFC21A"} /></Field>
+        <Field label="Secondary colour"><input className="input" type="color" name="secondaryColor" defaultValue={team?.secondaryColor ?? "#0B0B0E"} /></Field>
       </div>
       <Field label="Captain"><input className="input" name="captainName" defaultValue={team?.captainName ?? ""} /></Field>
       <Field label="Amount paid ($)"><input className="input" type="number" min={0} name="amountPaid" defaultValue={team?.amountPaid ?? 0} /></Field>
@@ -81,24 +81,8 @@ export function MatchForm({
     <ActionForm action={saveMatch} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {match && <input type="hidden" name="id" value={match.id} />}
       <input type="hidden" name="seasonId" value={seasonId} />
-      <Field label="Stage">
-        <select className="input" name="stage" defaultValue={match?.stage ?? "group"}>
-          <option value="group">Group stage</option><option value="crossover">Crossover (1 pt for a win)</option><option value="semi">Semi-final</option><option value="final">Final</option>
-          <option value="third">3rd place</option><option value="quarter">Quarter-final</option><option value="friendly">Qualifier friendly</option>
-        </select>
-      </Field>
-      <Field label="Group" hint="Auto-filled from the home team if empty.">
-        <select className="input" name="groupId" defaultValue={match?.groupId ?? ""}>
-          <option value="">—</option>
-          {groups.map((g) => <option key={g.id} value={g.id}>Group {g.name}</option>)}
-        </select>
-      </Field>
-      <Field label="Kick-off (Halifax time)">
-        <input className="input" type="datetime-local" name="kickoffAt" defaultValue={toLocalInput(match?.kickoffAt)} step={900} />
-        <span className="mt-1.5 flex items-center gap-2 text-xs text-muted">
-          <input type="checkbox" name="timeTbc" defaultChecked={match?.timeTbc} className="size-3.5 accent-[#FFC21A]" /> Time to be confirmed (show date only)
-        </span>
-      </Field>
+
+      <FormSection title="Teams" first />
       <Field label="Home team">
         <select className="input" name="homeTeamId" defaultValue={match?.homeTeamId ?? ""}>
           <option value="">TBD</option>
@@ -111,33 +95,69 @@ export function MatchForm({
           {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
       </Field>
+      <div className="hidden lg:block" />
+      <Field label="Home placeholder" hint="Shown while the team is TBD, e.g. 'Winner SF1'."><input className="input" name="homeLabel" defaultValue={match?.homeLabel ?? ""} /></Field>
+      <Field label="Away placeholder"><input className="input" name="awayLabel" defaultValue={match?.awayLabel ?? ""} /></Field>
+
+      <FormSection title="When & where" />
+      <Field label="Kick-off (Halifax time)">
+        <input className="input" type="datetime-local" name="kickoffAt" defaultValue={toLocalInput(match?.kickoffAt)} step={900} />
+        <span className="mt-1.5 flex items-center gap-2 text-xs text-muted">
+          <input type="checkbox" name="timeTbc" defaultChecked={match?.timeTbc} className="size-3.5 accent-[#FFC21A]" /> Time to be confirmed (show date only)
+        </span>
+      </Field>
+      <Field label="Field / pitch"><input className="input" name="field" placeholder="e.g. Field 4" defaultValue={match?.field ?? ""} /></Field>
+      <Field label="Half length (min)"><input className="input" type="number" min={5} max={60} name="halfLength" defaultValue={match?.halfLength ?? 25} /></Field>
+
+      <FormSection title="Competition & officials" />
+      <Field label="Stage">
+        <select className="input" name="stage" defaultValue={match?.stage ?? "group"}>
+          <option value="group">Group stage</option><option value="crossover">Crossover (1 pt for a win)</option><option value="semi">Semi-final</option><option value="final">Final</option>
+          <option value="third">3rd place</option><option value="quarter">Quarter-final</option><option value="friendly">Qualifier friendly</option>
+        </select>
+      </Field>
+      <Field label="Group" hint="Auto-filled from the home team if empty.">
+        <select className="input" name="groupId" defaultValue={match?.groupId ?? ""}>
+          <option value="">—</option>
+          {groups.map((g) => <option key={g.id} value={g.id}>Group {g.name}</option>)}
+        </select>
+      </Field>
       <Field label="Referee">
         <select className="input" name="refereeId" defaultValue={match?.refereeId ?? ""}>
           <option value="">— Unassigned —</option>
           {referees.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </Field>
-      <Field label="Home placeholder" hint="Shown while team is TBD, e.g. 'Winner SF1'"><input className="input" name="homeLabel" defaultValue={match?.homeLabel ?? ""} /></Field>
-      <Field label="Away placeholder"><input className="input" name="awayLabel" defaultValue={match?.awayLabel ?? ""} /></Field>
-      <Field label="Field / pitch"><input className="input" name="field" placeholder="e.g. Field 4" defaultValue={match?.field ?? ""} /></Field>
-      <Field label="Half length (min)"><input className="input" type="number" min={5} max={60} name="halfLength" defaultValue={match?.halfLength ?? 25} /></Field>
       <Field label="Status">
         <select className="input" name="status" defaultValue={match?.status ?? "scheduled"}>
           <option value="scheduled">Scheduled</option><option value="live">Live</option><option value="halftime">Half-time</option>
           <option value="finished">Finished</option><option value="postponed">Postponed</option><option value="cancelled">Cancelled</option>
         </select>
       </Field>
+
       {match && (
-        <div className="grid grid-cols-4 gap-2 sm:col-span-2 lg:col-span-3">
-          <Field label="Home score"><input className="input" type="number" min={0} name="homeScore" defaultValue={match.homeScore} /></Field>
-          <Field label="Away score"><input className="input" type="number" min={0} name="awayScore" defaultValue={match.awayScore} /></Field>
-          <Field label="Home pens"><input className="input" type="number" min={0} name="homePens" defaultValue={match.homePens ?? ""} /></Field>
-          <Field label="Away pens"><input className="input" type="number" min={0} name="awayPens" defaultValue={match.awayPens ?? ""} /></Field>
-          <p className="col-span-4 -mt-2 text-xs text-subtle">Scores are calculated automatically from goals the referee records. Override here only to correct a result.</p>
-        </div>
+        <>
+          <FormSection title="Result" hint="Calculated automatically from the goals the referee records. Change it here only to correct a result." />
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-4 lg:col-span-3">
+            <Field label="Home score"><input className="input" type="number" min={0} name="homeScore" defaultValue={match.homeScore} /></Field>
+            <Field label="Away score"><input className="input" type="number" min={0} name="awayScore" defaultValue={match.awayScore} /></Field>
+            <Field label="Home pens"><input className="input" type="number" min={0} name="homePens" defaultValue={match.homePens ?? ""} /></Field>
+            <Field label="Away pens"><input className="input" type="number" min={0} name="awayPens" defaultValue={match.awayPens ?? ""} /></Field>
+          </div>
+        </>
       )}
       <Field label="Notes" className="sm:col-span-2 lg:col-span-3"><textarea className="input" rows={2} name="notes" defaultValue={match?.notes ?? ""} /></Field>
-      <div className="sm:col-span-2 lg:col-span-3"><Submit>{match ? "Save match" : "Create match"}</Submit></div>
+      <div className="flex justify-end border-t border-line pt-4 sm:col-span-2 lg:col-span-3"><Submit>{match ? "Save match" : "Create match"}</Submit></div>
     </ActionForm>
+  );
+}
+
+/** A small heading that splits a long form into sections. */
+function FormSection({ title, hint, first }: { title: string; hint?: string; first?: boolean }) {
+  return (
+    <div className={first ? "sm:col-span-2 lg:col-span-3" : "mt-1 border-t border-line pt-4 sm:col-span-2 lg:col-span-3"}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">{title}</p>
+      {hint && <p className="mt-0.5 text-xs text-subtle">{hint}</p>}
+    </div>
   );
 }

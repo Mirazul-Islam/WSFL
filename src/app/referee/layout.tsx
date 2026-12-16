@@ -1,3 +1,4 @@
+import type { NavItem } from "@/components/admin-nav";
 import { StaffShell } from "@/components/staff-shell";
 import { requireReferee } from "@/lib/auth";
 
@@ -6,12 +7,12 @@ export const metadata = { title: { default: "Referee", template: "%s · Referee 
 
 export default async function RefereeLayout({ children }: { children: React.ReactNode }) {
   const user = await requireReferee();
-  const items = [
-    { href: "/referee", label: "My matches" },
-    { href: "/referee/laws", label: "Laws of the Game" },
+  const items: NavItem[] = [
+    { href: "/referee", label: "My matches", icon: "whistle" },
+    { href: "/referee/laws", label: "Laws of the Game", icon: "book" },
   ];
-  if (user.role === "admin") items.push({ href: "/admin", label: "← Admin console" });
-  if (user.role === "team") items.push({ href: "/my-team", label: "My team" });
+  if (user.role === "admin") items.push({ href: "/admin", label: "Admin console", icon: "back" });
+  if (user.role === "team") items.push({ href: "/my-team", label: "My team", icon: "shield" });
   return (
     <StaffShell user={user} items={items} area="Referee">
       {children}

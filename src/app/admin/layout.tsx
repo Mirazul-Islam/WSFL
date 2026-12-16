@@ -20,20 +20,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       user={user}
       area="Admin"
       items={[
-        { href: "/admin", label: "Dashboard" },
-        { href: "/admin/matches", label: "Schedule" },
-        { href: "/referee", label: "Live scoring" },
-        { href: "/admin/teams", label: "Teams & players" },
-        { href: "/admin/waivers", label: "Waivers", badge: unsigned },
-        { href: "/admin/messages", label: "Messages", badge: unread },
-        { href: "/admin/email", label: "Email" },
-        { href: "/admin/share", label: "Instagram" },
-        { href: "/admin/discipline", label: "Discipline" },
-        { href: "/admin/referees", label: "Referees" },
-        { href: "/admin/sponsors", label: "Sponsors" },
-        { href: "/admin/users", label: "Staff accounts" },
-        { href: "/admin/season", label: "Season" },
-        { href: "/admin/activity", label: "Activity log" },
+        { href: "/admin", label: "Dashboard", icon: "home" },
+        { href: "/admin/matches", label: "Schedule", icon: "calendar", group: "Matchday" },
+        { href: "/referee", label: "Live scoring", icon: "whistle", group: "Matchday" },
+        { href: "/admin/referees", label: "Referees", icon: "flag", group: "Matchday" },
+        { href: "/admin/discipline", label: "Discipline", icon: "card", group: "Matchday" },
+        { href: "/admin/teams", label: "Teams & players", icon: "shield", group: "Teams" },
+        { href: "/admin/waivers", label: "Waivers", badge: unsigned, icon: "file", group: "Teams" },
+        { href: "/admin/messages", label: "Messages", badge: unread, icon: "inbox", group: "Communication" },
+        { href: "/admin/email", label: "Email", icon: "mail", group: "Communication" },
+        { href: "/admin/share", label: "Instagram", icon: "camera", group: "Communication" },
+        { href: "/admin/sponsors", label: "Sponsors", icon: "star", group: "League" },
+        { href: "/admin/users", label: "Staff accounts", icon: "users", group: "League" },
+        { href: "/admin/season", label: "Season", icon: "trophy", group: "League" },
+        { href: "/admin/activity", label: "Activity log", icon: "list", group: "League" },
       ]}
     >
       {children}
