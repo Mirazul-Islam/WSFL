@@ -27,7 +27,7 @@ export default async function RulesPage() {
     { big: "(C)", title: "Captains talk", text: "Only the captain speaks to the referee, calmly. Referee decisions are final, and video won't change a score.", tone: "green" },
     { big: "10′ late", title: "Be on time", text: "Ten minutes late costs three points. A no-show is a 3–0 loss and a three-point deduction. Give 24 hours' notice.", tone: "red" },
     { big: "Zero", title: "Tolerance", text: "Fighting, hate, racism or swearing at people means dismissal, with no appeals. Teams answer for their players.", tone: "red" },
-    { big: "Sign", title: "The waiver", text: "Every player signs the waiver before they play, and that's what prints their sticker in the album.", tone: "gold" },
+    { big: "Sign", title: "The waiver", text: "Every player signs the waiver before their first match. Your captain sends you your own link.", tone: "gold" },
   ];
 
   return (

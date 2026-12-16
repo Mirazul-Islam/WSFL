@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { HoloCard } from "@/components/holo-card";
-import { AlbumMeter, kitStyle } from "@/components/sticker";
+import { SquadCount, kitStyle } from "@/components/sticker";
 import { TeamBadge } from "@/components/team-badge";
 import { CURRENT_EDITION } from "@/lib/league";
 import { getActiveSeason, getGroups, getRosters, getTeams } from "@/lib/queries";
@@ -16,9 +16,9 @@ export default async function TeamsPage() {
   const roster = await getRosters(teamList.map((t) => t.id));
   const album = (teamId: number) => {
     const ps = roster.filter((p) => p.teamId === teamId && p.status !== "banned");
-    return { have: ps.filter((p) => p.waiver).length, total: ps.length };
+    return { total: ps.length };
   };
-  const totals = teamList.reduce((n, t) => ({ have: n.have + album(t.id).have, total: n.total + album(t.id).total }), { have: 0, total: 0 });
+  const totalPlayers = teamList.reduce((n, t) => n + album(t.id).total, 0);
   const sections = [
     ...groupList.map((g) => ({ key: g.id, title: `Group ${g.name}`, teams: teamList.filter((t) => t.groupId === g.id) })),
     { key: 0, title: groupList.length ? "Awaiting draw" : "All teams", teams: teamList.filter((t) => !t.groupId) },
@@ -45,9 +45,9 @@ export default async function TeamsPage() {
             The <span className="foil-text">album</span>
           </h1>
           <p className="mt-4 max-w-xl text-muted">
-            {teamList.length || "Every"} clubs, one sticker per player. A sticker prints when its player signs the waiver. Can your squad finish its page first?
+            {teamList.length ? `${teamList.length} clubs` : "Every club"}
+            {totalPlayers ? `, ${totalPlayers} players` : ""} and one sticker for each of them. Pick a club to open its page of the album.
           </p>
-          {totals.total > 0 && <AlbumMeter have={totals.have} total={totals.total} className="mt-6 max-w-sm" />}
         </div>
       </section>
 
@@ -60,7 +60,7 @@ export default async function TeamsPage() {
                 const a = album(t.id);
                 return (
                   <Link key={t.id} href={`/teams/${t.id}`} className="reveal block">
-                    <HoloCard className={a.total > 0 && a.have === a.total ? "gold-frame rounded-[20px] p-[3px]" : "rounded-[20px] p-[3px]"}>
+                    <HoloCard className="rounded-[20px] p-[3px]">
                       <div className="relative flex aspect-[3/4] flex-col overflow-hidden rounded-[17px] border border-white/10">
                         <div className="kit absolute inset-0" style={kitStyle(t)} />
                         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/85" />
@@ -73,7 +73,7 @@ export default async function TeamsPage() {
                         <div className="relative p-3 sm:p-4">
                           <p className="display truncate text-xl leading-tight text-white sm:text-2xl">{t.name}</p>
                           <p className="mt-0.5 truncate text-[11px] text-white/65">{t.captainName ? `Captain · ${t.captainName}` : t.shortName}</p>
-                          <AlbumMeter have={a.have} total={a.total} className="mt-3" />
+                          <SquadCount total={a.total} className="mt-3 border-t border-white/15 pt-2" />
                         </div>
                       </div>
                     </HoloCard>

@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { deductions, teams } from "@/db/schema";
 import { MatchCard } from "@/components/match-card";
 import { FormGuide } from "@/components/standings-table";
-import { AlbumMeter, Sticker, kitStyle, type StickerPlayer } from "@/components/sticker";
+import { Sticker, kitStyle, type StickerPlayer } from "@/components/sticker";
 import { TeamBadge } from "@/components/team-badge";
 import { getMatches, getPlayerStats, getRosters, getStandings } from "@/lib/queries";
 
@@ -50,12 +50,10 @@ export default async function TeamPage({ params }: Params) {
       position: p.position,
       isCaptain: p.isCaptain,
       status: p.status,
-      signed: !!p.waiver,
       // A photo is only shown publicly with a signed waiver that allows media use.
       photo: p.waiver?.mediaConsent ? p.photo : null,
       goals: goalsBy.get(p.id) ?? 0,
     }));
-  const have = players.filter((p) => p.signed).length;
   const best = Math.max(0, ...players.map((p) => p.goals));
   const topScorer = players.find((p) => p.goals === best && best > 0);
 
@@ -101,7 +99,6 @@ export default async function TeamPage({ params }: Params) {
                   ))}
                 </dl>
               )}
-              <AlbumMeter have={have} total={players.length} className="mt-4" />
             </div>
           </div>
         </div>
@@ -114,11 +111,7 @@ export default async function TeamPage({ params }: Params) {
             <p className="eyebrow">13th edition · Official sticker album</p>
             <h2 className="display mt-1 text-4xl">The squad</h2>
           </div>
-          {players.length > have && (
-            <p className="max-w-sm text-sm text-muted">
-              {players.length - have} sticker{players.length - have === 1 ? "" : "s"} still to print. A player&apos;s sticker prints once they sign their waiver; ask your captain to send you your personal waiver link.
-            </p>
-          )}
+          {players.length > 0 && <p className="text-sm text-muted">{players.length} players</p>}
         </div>
         {players.length ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">

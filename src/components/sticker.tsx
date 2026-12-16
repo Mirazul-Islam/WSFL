@@ -16,7 +16,6 @@ export type StickerPlayer = {
   status: string;
   /** Only passed when the player has signed and allowed media use. */
   photo: string | null;
-  signed: boolean;
   goals: number;
 };
 
@@ -24,25 +23,11 @@ const POSITION: Record<string, string> = { GK: "Goalkeeper", DEF: "Defender", MI
 export const kitStyle = (t: Pick<Team, "primaryColor" | "secondaryColor">) =>
   ({ "--kit-a": t.primaryColor, "--kit-b": t.secondaryColor }) as React.CSSProperties;
 
-/** One slot in the team's sticker album: printed once the waiver is signed, an empty outline until then. */
+/** One sticker in the team's album. Waiver status is never shown publicly; the photo only appears with media consent. */
 export function Sticker({ p, team, code, topScorer }: { p: StickerPlayer; team: KitTeam; code: string; topScorer: boolean }) {
   const name = `${p.firstName} ${p.lastName}`;
   const ink = contrastText(team.primaryColor);
   const num = p.jerseyNumber ?? "";
-
-  if (!p.signed) {
-    return (
-      <div className="sticker-slot relative flex aspect-[3/4] flex-col overflow-hidden rounded-[18px] border-2 border-dashed border-white/15 p-3">
-        <div className="flex items-start justify-between">
-          <span className="display text-4xl leading-none text-white/15">{num}</span>
-          <span className="text-[10px] font-semibold tracking-widest text-subtle">{code}</span>
-        </div>
-        <Silhouette className="mx-auto mt-1 w-[62%] flex-1 text-white/[.07]" />
-        <p className="truncate text-center text-sm font-semibold text-muted">{name}</p>
-        <p className="mt-1 text-center text-[10px] font-semibold uppercase tracking-[.16em] text-subtle">Not printed · waiver unsigned</p>
-      </div>
-    );
-  }
 
   return (
     <div className="sticker-print">
@@ -96,30 +81,11 @@ export function Sticker({ p, team, code, topScorer }: { p: StickerPlayer; team: 
   );
 }
 
-function Silhouette({ className }: { className?: string }) {
+/** Squad size, shown on the public album (no waiver status). */
+export function SquadCount({ total, className }: { total: number; className?: string }) {
   return (
-    <svg viewBox="0 0 100 110" className={className} fill="currentColor" aria-hidden>
-      <circle cx="50" cy="34" r="22" />
-      <path d="M8 110c0-26 19-44 42-44s42 18 42 44Z" />
-    </svg>
-  );
-}
-
-/** Album progress: signed waivers out of the squad. */
-export function AlbumMeter({ have, total, className }: { have: number; total: number; className?: string }) {
-  const pct = total ? Math.round((have / total) * 100) : 0;
-  const done = total > 0 && have === total;
-  return (
-    <div className={className}>
-      <div className="flex items-baseline justify-between text-[11px] font-semibold uppercase tracking-wider">
-        <span className={done ? "text-gold" : "text-muted"}>{done ? "Album complete" : "Stickers"}</span>
-        <span className="tabular-nums text-fg">
-          {have}/{total}
-        </span>
-      </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div className={cn("h-full rounded-full", done ? "bg-gold" : "bg-white/70")} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
+    <p className={cn("text-[11px] font-semibold uppercase tracking-wider text-white/70", className)}>
+      {total ? `${total} player${total === 1 ? "" : "s"}` : "Squad to be announced"}
+    </p>
   );
 }
