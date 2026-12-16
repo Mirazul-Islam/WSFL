@@ -83,7 +83,7 @@ export default async function StandingsPage() {
                 <span className="text-loss">▼</span> {race.live ? "Change against the official table while games are live" : "Places moved on the latest matchday"}
               </li>
               <li>Tie-breakers: points → goal difference → goals scored → wins</li>
-              <li>No-shows: 3–0 to the opponent and a 5-point deduction</li>
+              <li>No-shows: 3–0 to the opponent and a 3-point deduction</li>
             </ul>
             <ShareImageButton src="/api/share/table?format=story" filename="wsfl-table.png" label="Share the table" className="btn-ghost btn-sm shrink-0" />
           </div>

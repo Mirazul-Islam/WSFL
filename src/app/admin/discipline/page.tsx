@@ -51,7 +51,7 @@ export default async function Discipline() {
             </Field>
             <div className="sm:col-span-2"><Submit>Apply deduction</Submit></div>
           </ActionForm>
-          <p className="mt-4 text-xs text-subtle">Handbook guide: late 10 min → −3 · no-show → −5 (plus 3–0) · 9+ players on field → −3.</p>
+          <p className="mt-4 text-xs text-subtle">Handbook guide: late 10 min → −3 · no-show → −3 (plus 3–0) · 9+ players on field → −3.</p>
         </Panel>
         <Panel title={`Deductions (${deds.length})`}>
           <ul className="divide-y divide-line">

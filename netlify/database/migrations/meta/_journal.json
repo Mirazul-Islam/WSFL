@@ -141,6 +141,13 @@
       "when": 1797423948667,
       "tag": "20261216122548_sponsor_squareplay",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797425248769,
+      "tag": "20261216124728_forfeit_three_points",
+      "breakpoints": true
     }
   ]
 }

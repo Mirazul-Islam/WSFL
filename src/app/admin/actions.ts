@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq, inArray, ne } from "drizzle-orm";
+import { and, count, eq, ilike, inArray, ne, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -299,31 +299,49 @@ export async function deleteMatch(id: number) {
   redirect("/admin/matches");
 }
 
-/** Record a no-show / forfeit: 3–0 to the opponent, optional 5-point deduction (handbook). */
+/** A forfeit's own deductions: linked to the match and worded as a no-show/forfeit, so other penalties on the same match stay. */
+function forfeitDeductions(matchId: number) {
+  return and(eq(deductions.matchId, matchId), or(ilike(deductions.reason, "%no-show%"), ilike(deductions.reason, "%no show%"), ilike(deductions.reason, "%missed match%"), ilike(deductions.reason, "%forfeit%")));
+}
+
+/**
+ * Record a no-show / forfeit: 3–0 to the opponent and a points deduction (handbook: 3).
+ * Safe to apply again: it replaces the forfeit's earlier deduction instead of stacking another one.
+ */
 export async function recordForfeit(matchId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const me = await requireAdmin();
-  const side = str(fd, "side") as "home" | "away" | "both" | "";
-  if (side && !["home", "away", "both"].includes(side)) return { error: "Pick the team that didn't show up." };
-  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  const side = str(fd, "side");
+  if (side !== "home" && side !== "away" && side !== "both") return { error: "Choose which team didn't show up." };
+  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId), with: { homeTeam: true, awayTeam: true } });
   if (!m) return { error: "Match not found." };
-  if (!side) {
-    await db.update(matches).set({ forfeitBy: null, updatedAt: new Date() }).where(eq(matches.id, matchId));
-    await recalcScore(matchId);
-    refresh();
-    return { ok: "Forfeit removed." };
-  }
+  const pts = Math.max(0, optInt(fd, "deduct") ?? 0);
+  let reason = str(fd, "reason") || "Missed match (no-show)";
+  if (!/no.?show|missed match|forfeit/i.test(reason)) reason = `Forfeit: ${reason}`;
+
   await db.update(matches).set({ forfeitBy: side, status: "finished", endedAt: m.endedAt ?? new Date(), updatedAt: new Date() }).where(eq(matches.id, matchId));
   await recalcScore(matchId);
+  await db.delete(deductions).where(forfeitDeductions(matchId));
   const offenders = (side === "both" ? [m.homeTeamId, m.awayTeamId] : [side === "home" ? m.homeTeamId : m.awayTeamId]).filter((t): t is number => !!t);
-  const pts = optInt(fd, "deduct") ?? 0;
   if (pts > 0) {
-    for (const teamId of offenders) {
-      await db.insert(deductions).values({ seasonId: m.seasonId, teamId, matchId, points: pts, reason: str(fd, "reason") || "Missed match (no-show)", createdBy: me.id });
-    }
+    for (const teamId of offenders) await db.insert(deductions).values({ seasonId: m.seasonId, teamId, matchId, points: pts, reason, createdBy: me.id });
   }
   await audit(me.id, "match.forfeit", { matchId, side, deduct: pts });
   refresh();
-  return { ok: "Forfeit recorded." };
+  const homeName = m.homeTeam?.name ?? "Home", awayName = m.awayTeam?.name ?? "Away";
+  const result = side === "both" ? "0–0, a loss for both teams" : side === "home" ? `${awayName} win 3–0` : `${homeName} win 3–0`;
+  const ded = pts > 0 ? ` and −${pts} point${pts === 1 ? "" : "s"} for ${side === "both" ? "each team" : side === "home" ? homeName : awayName}` : "";
+  return { ok: `Saved: ${result}${ded}.` };
+}
+
+/** Undo a forfeit: the match goes back to its recorded score, and the forfeit's deduction is removed. */
+export async function clearForfeit(matchId: number): Promise<ActionResult> {
+  const me = await requireAdmin();
+  await db.update(matches).set({ forfeitBy: null, updatedAt: new Date() }).where(eq(matches.id, matchId));
+  await recalcScore(matchId);
+  await db.delete(deductions).where(forfeitDeductions(matchId));
+  await audit(me.id, "match.forfeit_cleared", { matchId });
+  refresh();
+  return { ok: "Forfeit removed." };
 }
 
 function roundRobin<T>(items: T[]): [T, T][][] {
