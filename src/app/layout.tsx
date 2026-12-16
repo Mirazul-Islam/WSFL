@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource/anton";
 import "@fontsource-variable/inter";
 import "./globals.css";
+import { Suspense } from "react";
+import { NavProgress } from "@/components/nav-progress";
 import { siteUrl } from "@/lib/league";
 
 export const metadata: Metadata = {
@@ -25,7 +27,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

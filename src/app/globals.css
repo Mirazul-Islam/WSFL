@@ -601,3 +601,14 @@ html.sfl-cover:has(.sfl-intro) body::after {
 @media (prefers-reduced-motion: reduce) {
   .grow-bar { animation: none !important; }
 }
+
+/* Link-tap progress bar: races to ~80% and waits there for the page. */
+.nav-progress-run {
+  width: 0;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+@keyframes nav-progress {
+  0% { width: 0; }
+  10% { width: 35%; }
+  100% { width: 85%; }
+}

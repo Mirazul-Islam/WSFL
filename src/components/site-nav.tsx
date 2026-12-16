@@ -53,12 +53,13 @@ export function MobileNav({ dashboard }: { dashboard: string | null }) {
               <Link
                 key={n.href}
                 href={n.href}
+                onClick={() => setOpen(false)}
                 className={cn("display rounded-xl px-4 py-3 text-2xl", path === n.href ? "bg-gold text-ink" : "hover:bg-surface-2")}
               >
                 {n.label}
               </Link>
             ))}
-            <Link href={dashboard ?? "/login"} className="mt-2 rounded-xl px-4 py-3 text-sm text-muted hover:bg-surface-2">
+            <Link href={dashboard ?? "/login"} onClick={() => setOpen(false)} className="mt-2 rounded-xl px-4 py-3 text-sm text-muted hover:bg-surface-2">
               {dashboard ? "Go to my dashboard →" : "Log in (captains & staff) →"}
             </Link>
           </nav>
