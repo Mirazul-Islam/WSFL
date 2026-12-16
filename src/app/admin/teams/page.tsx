@@ -77,19 +77,25 @@ export default async function AdminTeams() {
           {teamList.map((t) => {
             const l = logins.find((u) => u.teamId === t.id);
             return (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
-                <TeamBadge team={t} size={22} />
-                <span className="min-w-0 flex-1 font-medium">{t.name}</span>
-                <span className="text-xs text-muted">{l?.email ?? t.contactEmail ?? "no captain email"}</span>
-                {l ? (
-                  <>
-                    <span className="pill bg-win/10 text-green-400">{l.lastLoginAt ? "Logged in ✓" : "Login ready"}</span>
+              <li key={t.id} className="px-4 py-3 text-sm">
+                <div className="flex items-center gap-3">
+                  <TeamBadge team={t} size={28} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold leading-tight">{t.name}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted">{l?.email ?? t.contactEmail ?? "no captain email"}</p>
+                  </div>
+                  {l ? (
+                    <span className="pill shrink-0 bg-win/10 text-green-400">{l.lastLoginAt ? "Logged in ✓" : "Login ready"}</span>
+                  ) : validEmail(t.contactEmail) ? (
+                    <span className="pill shrink-0 bg-amber-500/15 text-amber-300">No login yet</span>
+                  ) : (
+                    <span className="pill shrink-0 bg-surface-3 text-muted">Needs email</span>
+                  )}
+                </div>
+                {l && (
+                  <div className="mt-2.5 sm:pl-10">
                     <ResetPassword id={l.id} compact />
-                  </>
-                ) : validEmail(t.contactEmail) ? (
-                  <span className="pill bg-amber-500/15 text-amber-300">No login yet</span>
-                ) : (
-                  <span className="pill bg-surface-3 text-muted">Needs email</span>
+                  </div>
                 )}
               </li>
             );
