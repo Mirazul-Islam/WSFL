@@ -148,6 +148,13 @@
       "when": 1797425248769,
       "tag": "20261216124728_forfeit_three_points",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797542815846,
+      "tag": "20261217212655_match23_back_to_jan9",
+      "breakpoints": true
     }
   ]
 }

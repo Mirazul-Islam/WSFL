@@ -55,7 +55,7 @@ export const WINTER_2026_FIXTURES: F[] = [
   { no: 20, date: "2026-12-30", time: "22:00", field: "Field 1", stage: "group", home: "Banu Umayyah", away: "Moshe FC" },
   { no: 21, date: "2027-01-04", time: "23:00", field: "Field 2", stage: "group", home: "Halifax Eagles", away: "CICrack FC" },
   { no: 22, date: "2027-01-07", time: "23:00", field: "Field 1", stage: "group", home: "Bora Bora", away: "Halifax Falcons" },
-  { no: 23, date: "2026-12-17", time: "23:00", field: "Field 1", stage: "group", home: "Iconic", away: "Moshe FC" },
+  { no: 23, date: "2027-01-09", time: "00:00", field: "Field 1", stage: "group", home: "Iconic", away: "Moshe FC" },
   { no: 24, date: "2027-01-18", time: "23:00", field: "Field 1", stage: "group", home: "Inter de Halifax", away: "Banu Umayyah" },
   { no: 25, date: "2027-01-21", time: "23:00", field: "Field 3", stage: "group", home: "Shaheen FC", away: "CICrack FC" },
   { no: 26, date: "2027-01-28", time: null, field: null, stage: "semi", home: "A1", away: "B2" },
