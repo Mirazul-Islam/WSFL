@@ -8,7 +8,8 @@ import { MatchForm } from "@/components/admin-forms";
 import { ActionButton, ActionForm, Field, Submit } from "@/components/forms";
 import { CardIcon } from "@/components/icons";
 import { AdminHeader, Panel } from "@/components/staff-shell";
-import { getGroups, getMatchDetail, getTeams } from "@/lib/queries";
+import { AdminEventForm, EVENT_LABEL } from "@/components/admin-event-form";
+import { getGroups, getMatchDetail, getRosters, getTeams } from "@/lib/queries";
 
 export const metadata = { title: "Match" };
 
@@ -16,14 +17,21 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
   const id = Number((await params).id);
   const m = await getMatchDetail(id);
   if (!m) notFound();
-  const [teamList, groupList, refs, forfeitDeds] = await Promise.all([
+  const [teamList, groupList, refs, forfeitDeds, roster] = await Promise.all([
     getTeams(m.seasonId),
     getGroups(m.seasonId),
     db.query.users.findMany({ where: or(inArray(users.role, ["referee", "admin"]), eq(users.canReferee, true)), columns: { id: true, name: true, active: true } }),
     db.query.deductions.findMany({
       where: and(eq(deductions.matchId, m.id), or(ilike(deductions.reason, "%no-show%"), ilike(deductions.reason, "%no show%"), ilike(deductions.reason, "%missed match%"), ilike(deductions.reason, "%forfeit%"))),
     }),
+    getRosters([m.homeTeamId, m.awayTeamId].filter((t): t is number => !!t)),
   ]);
+  const squad = (teamId: number | null) =>
+    roster
+      .filter((p) => p.teamId === teamId && p.status !== "banned")
+      .sort((a, b) => (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999) || a.lastName.localeCompare(b.lastName));
+  const homePlayers = squad(m.homeTeamId), awayPlayers = squad(m.awayTeamId);
+  const canEditEvents = !!(m.homeTeamId && m.awayTeamId);
   const home = m.homeTeam?.name ?? m.homeLabel ?? "Home";
   const away = m.awayTeam?.name ?? m.awayLabel ?? "Away";
 
@@ -46,21 +54,49 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
       </Panel>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title={`Events (${m.events.length})`}>
-          <ul className="divide-y divide-line">
+        <Panel
+          title={`Goals & cards (${m.events.length})`}
+          description="Fix anything the referee got wrong: the score updates by itself. A red card suspends the player; deleting it lifts the suspension."
+        >
+          <ul className="-mt-2 divide-y divide-line">
             {m.events.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm">
-                <span className="w-10 font-display text-gold">{e.minute ?? "–"}&apos;</span>
-                {e.type === "yellow" ? <CardIcon color="yellow" /> : e.type === "red" ? <CardIcon color="red" /> : <span>⚽</span>}
-                <span className="flex-1">
-                  {e.player ? `${e.player.firstName} ${e.player.lastName}` : "—"}{" "}
-                  <span className="text-muted">· {e.type.replace("_", " ")} · {e.teamId === m.homeTeamId ? home : away}</span>
-                </span>
-                <ActionButton action={deleteEventAdmin.bind(null, e.id)} confirm="Delete this event?" variant="danger" className="btn-sm">✕</ActionButton>
+              <li key={e.id} className="py-2.5 text-sm">
+                <div className="flex items-center gap-3">
+                  <span className="w-10 shrink-0 font-display text-gold">{e.minute != null ? `${e.minute}'` : "?"}</span>
+                  {e.type === "yellow" ? <CardIcon color="yellow" /> : e.type === "red" ? <CardIcon color="red" /> : <span>⚽</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="font-medium">{e.player ? `${e.player.firstName} ${e.player.lastName}` : "Unknown player"}</span>
+                    <span className="block text-xs text-muted">
+                      {EVENT_LABEL[e.type]} · counts for {e.teamId === m.homeTeamId ? home : away}
+                    </span>
+                  </span>
+                  <ActionButton action={deleteEventAdmin.bind(null, e.id)} confirm="Delete this event?" variant="danger" className="btn-sm">✕</ActionButton>
+                </div>
+                {canEditEvents && (
+                  <details className="group ml-13 mt-1">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-semibold text-gold hover:text-gold-2">
+                      <span className="group-open:hidden">Edit</span>
+                      <span className="hidden group-open:inline">Close</span>
+                    </summary>
+                    <div className="mt-2 rounded-xl border border-line bg-surface-2/50 p-3">
+                      <AdminEventForm matchId={m.id} homeTeamId={m.homeTeamId} home={home} away={away} homePlayers={homePlayers} awayPlayers={awayPlayers} event={e} />
+                    </div>
+                  </details>
+                )}
               </li>
             ))}
-            {m.events.length === 0 && <li className="py-6 text-center text-sm text-muted">No events. Referees record goals and cards from the live console.</li>}
+            {m.events.length === 0 && <li className="py-6 text-center text-sm text-muted">No goals or cards yet.</li>}
           </ul>
+          {canEditEvents ? (
+            <details className="mt-4 rounded-xl border border-line" open={m.events.length === 0 && m.status === "finished"}>
+              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-gold hover:text-gold-2">+ Add a goal or card</summary>
+              <div className="border-t border-line p-4">
+                <AdminEventForm matchId={m.id} homeTeamId={m.homeTeamId} home={home} away={away} homePlayers={homePlayers} awayPlayers={awayPlayers} />
+              </div>
+            </details>
+          ) : (
+            <p className="mt-4 text-xs text-subtle">Set both teams before adding goals or cards.</p>
+          )}
         </Panel>
         <Panel title="No-show / forfeit">
           <span id="forfeit" className="block scroll-mt-24" />

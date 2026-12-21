@@ -26,10 +26,21 @@ export default async function Discipline() {
 
   return (
     <div className="space-y-6">
-      <AdminHeader title="Discipline" sub="Points deductions, suspensions and bans" />
+      <AdminHeader title="Discipline" sub="Points adjustments, suspensions and bans" />
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="Deduct points">
+        <Panel title="Add or take away points" description="Changes a team's total in the table. The team page shows the reason.">
           <ActionForm action={addDeduction} resetOnSuccess className="grid gap-4 sm:grid-cols-2">
+            <fieldset className="sm:col-span-2">
+              <legend className="mb-2 text-sm font-medium">What do you want to do?</legend>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm has-[:checked]:border-loss/60 has-[:checked]:bg-loss/10">
+                  <input type="radio" name="kind" value="deduct" defaultChecked /> Take points away
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm has-[:checked]:border-win/60 has-[:checked]:bg-win/10">
+                  <input type="radio" name="kind" value="bonus" /> Add extra points
+                </label>
+              </div>
+            </fieldset>
             <Field label="Team">
               <select className="input" name="teamId" required>
                 <option value="">Select…</option>
@@ -40,30 +51,32 @@ export default async function Discipline() {
               <input className="input" type="number" name="points" min={1} max={30} defaultValue={3} required />
             </Field>
             <Field label="Reason" className="sm:col-span-2">
-              <input className="input" name="reason" list="reasons" required placeholder="e.g. Arrived 10 minutes late" />
+              <input className="input" name="reason" list="reasons" required placeholder="e.g. Arrived 10 minutes late, or Fair play award" />
               <datalist id="reasons">
                 <option value="Arrived 10 minutes late" />
                 <option value="Missed match (no-show)" />
                 <option value="More than eight players on the field" />
                 <option value="Fewer than six players to start" />
                 <option value="Misconduct" />
+                <option value="Fair play award" />
+                <option value="Points restored after appeal" />
               </datalist>
             </Field>
-            <div className="sm:col-span-2"><Submit>Apply deduction</Submit></div>
+            <div className="sm:col-span-2"><Submit>Apply</Submit></div>
           </ActionForm>
           <p className="mt-4 text-xs text-subtle">Handbook guide: late 10 min → −3 · no-show → −3 (plus 3–0) · 9+ players on field → −3.</p>
         </Panel>
-        <Panel title={`Deductions (${deds.length})`}>
+        <Panel title={`Points adjustments (${deds.length})`}>
           <ul className="divide-y divide-line">
             {deds.map((d) => (
               <li key={d.id} className="flex items-center gap-3 py-2.5 text-sm">
                 <TeamBadge team={d.team} size={22} />
                 <span className="flex-1"><span className="font-semibold">{d.team.name}</span> <span className="text-muted">· {d.reason}</span><span className="block text-xs text-subtle">{formatFull(d.createdAt)}</span></span>
-                <span className="font-display text-xl text-red-300">−{d.points}</span>
-                <ActionButton action={deleteDeduction.bind(null, d.id)} confirm="Remove this deduction?" variant="danger" className="btn-sm">✕</ActionButton>
+                <span className={d.points < 0 ? "font-display text-xl text-green-300" : "font-display text-xl text-red-300"}>{d.points < 0 ? `+${-d.points}` : `−${d.points}`}</span>
+                <ActionButton action={deleteDeduction.bind(null, d.id)} confirm="Remove this points adjustment?" variant="danger" className="btn-sm">✕</ActionButton>
               </li>
             ))}
-            {deds.length === 0 && <li className="py-6 text-center text-sm text-muted">No deductions this season.</li>}
+            {deds.length === 0 && <li className="py-6 text-center text-sm text-muted">No points adjustments this season.</li>}
           </ul>
         </Panel>
       </div>

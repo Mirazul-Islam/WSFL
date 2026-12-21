@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
   deductions, groups, matchEvents, matches, players, seasons, teams, users, waivers,
-  type MatchStage, type MatchStatus, type PlayerStatus, type Role,
+  type EventType, type MatchStage, type MatchStatus, type PlayerStatus, type Role,
 } from "@/db/schema";
 import { audit, hashPassword, requireAdmin } from "@/lib/auth";
 import { LEAGUE, siteUrl } from "@/lib/league";
@@ -470,18 +470,21 @@ export async function createKnockouts(seasonId: number) {
 
 // =============================================================== discipline
 
+/** Points adjustment: take points away (kind "deduct") or award extra points (kind "bonus", stored as a negative deduction). */
 export async function addDeduction(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const me = await requireAdmin();
   const teamId = optInt(fd, "teamId");
-  const points = optInt(fd, "points");
+  const amount = Math.abs(optInt(fd, "points") ?? 0);
+  const bonus = str(fd, "kind") === "bonus";
   const reason = str(fd, "reason");
-  if (!teamId || !points || !reason) return { error: "Team, points and reason are required." };
+  if (!teamId || !amount || !reason) return { error: "Team, points and reason are required." };
   const t = await db.query.teams.findFirst({ where: eq(teams.id, teamId) });
   if (!t) return { error: "Team not found." };
+  const points = bonus ? -amount : amount;
   await db.insert(deductions).values({ seasonId: t.seasonId, teamId, points, reason, matchId: optInt(fd, "matchId"), createdBy: me.id });
-  await audit(me.id, "deduction.add", { team: t.name, points, reason });
+  await audit(me.id, bonus ? "points.bonus" : "deduction.add", { team: t.name, points: amount, reason });
   refresh();
-  return { ok: `−${points} applied to ${t.name}.` };
+  return { ok: bonus ? `+${amount} point${amount === 1 ? "" : "s"} added for ${t.name}.` : `−${amount} point${amount === 1 ? "" : "s"} taken from ${t.name}.` };
 }
 
 export async function deleteDeduction(id: number) {
@@ -542,12 +545,73 @@ export async function saveUser(_: ActionResult, fd: FormData): Promise<ActionRes
 
 // =============================================================== maintenance
 
+const EVENT_TYPES: EventType[] = ["goal", "penalty_goal", "own_goal", "yellow", "red"];
+
+/** A red card from this match suspends the player; removing it lifts that suspension (if no other red in the match remains). */
+async function syncRedSuspension(matchId: number, playerId: number | null | undefined) {
+  if (!playerId) return;
+  const red = await db.query.matchEvents.findFirst({ where: and(eq(matchEvents.matchId, matchId), eq(matchEvents.playerId, playerId), eq(matchEvents.type, "red")) });
+  const p = await db.query.players.findFirst({ where: eq(players.id, playerId) });
+  if (!p) return;
+  const fromThisMatch = p.statusNote?.includes(`match #${matchId} `);
+  if (red && p.status === "active") {
+    await db.update(players).set({ status: "suspended", statusNote: `Red card in match #${matchId} — suspension length to be set by referee/admin` }).where(eq(players.id, playerId));
+  } else if (!red && p.status === "suspended" && fromThisMatch) {
+    await db.update(players).set({ status: "active", statusNote: null }).where(eq(players.id, playerId));
+  }
+}
+
+/**
+ * Admin: add a goal or card to a match, or correct one (type, team, player, minute).
+ * "side" is the team the player plays for; an own goal is credited to the other team, as in the referee console.
+ */
+export async function saveEventAdmin(matchId: number, eventId: number | null, _: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+  if (!m || !m.homeTeamId || !m.awayTeamId) return { error: "This match doesn't have both teams yet." };
+  const type = str(fd, "type") as EventType;
+  if (!EVENT_TYPES.includes(type)) return { error: "Pick what happened." };
+  let side = str(fd, "side");
+  const playerId = optInt(fd, "playerId");
+  if (playerId) {
+    const p = await db.query.players.findFirst({ where: eq(players.id, playerId) });
+    if (!p || (p.teamId !== m.homeTeamId && p.teamId !== m.awayTeamId)) return { error: "That player isn't on either team." };
+    side = p.teamId === m.homeTeamId ? "home" : "away"; // the player decides the team
+  }
+  if (side !== "home" && side !== "away") return { error: "Pick the team." };
+  const own = side === "home" ? m.homeTeamId : m.awayTeamId;
+  const other = side === "home" ? m.awayTeamId : m.homeTeamId;
+  const teamId = type === "own_goal" ? other : own;
+  const rawMin = str(fd, "minute");
+  const minute = rawMin === "" ? null : Math.max(0, Math.min(130, Math.round(Number(rawMin))));
+  if (minute !== null && !Number.isFinite(minute)) return { error: "The minute must be a number, or leave it empty if unknown." };
+
+  let before: { playerId: number | null } | undefined;
+  if (eventId) {
+    const e = await db.query.matchEvents.findFirst({ where: and(eq(matchEvents.id, eventId), eq(matchEvents.matchId, matchId)) });
+    if (!e) return { error: "That event no longer exists." };
+    before = e;
+    await db.update(matchEvents).set({ type, teamId, playerId: playerId ?? null, minute }).where(eq(matchEvents.id, eventId));
+  } else {
+    await db.insert(matchEvents).values({ matchId, teamId, playerId: playerId ?? null, type, minute, note: "Added by admin", createdBy: me.id });
+  }
+  await recalcScore(matchId);
+  await syncRedSuspension(matchId, playerId);
+  if (before?.playerId && before.playerId !== playerId) await syncRedSuspension(matchId, before.playerId);
+  await audit(me.id, eventId ? "event.edit" : "event.add_admin", { matchId, eventId, type, side, playerId, minute });
+  refresh();
+  const after = await db.query.matches.findFirst({ where: eq(matches.id, matchId), columns: { homeScore: true, awayScore: true } });
+  const score = after ? ` Score is now ${after.homeScore}–${after.awayScore}.` : "";
+  return { ok: `${eventId ? "Saved" : "Added"}.${score}` };
+}
+
 export async function deleteEventAdmin(eventId: number) {
   const me = await requireAdmin();
   const e = await db.query.matchEvents.findFirst({ where: eq(matchEvents.id, eventId) });
   if (!e) return;
   await db.delete(matchEvents).where(eq(matchEvents.id, eventId));
   await recalcScore(e.matchId);
+  if (e.type === "red") await syncRedSuspension(e.matchId, e.playerId);
   await audit(me.id, "event.delete", { eventId, matchId: e.matchId });
   refresh();
 }

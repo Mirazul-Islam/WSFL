@@ -77,6 +77,8 @@ export function MatchForm({
   groups: Group[];
   referees: { id: number; name: string }[];
 }) {
+  const homeName = teams.find((t) => t.id === match?.homeTeamId)?.name ?? match?.homeLabel ?? "Home";
+  const awayName = teams.find((t) => t.id === match?.awayTeamId)?.name ?? match?.awayLabel ?? "Away";
   return (
     <ActionForm action={saveMatch} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {match && <input type="hidden" name="id" value={match.id} />}
@@ -137,12 +139,18 @@ export function MatchForm({
 
       {match && (
         <>
-          <FormSection title="Result" hint="Calculated automatically from the goals the referee records. Change it here only to correct a result." />
-          <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-4 lg:col-span-3">
-            <Field label="Home score"><input className="input" type="number" min={0} name="homeScore" defaultValue={match.homeScore} /></Field>
-            <Field label="Away score"><input className="input" type="number" min={0} name="awayScore" defaultValue={match.awayScore} /></Field>
-            <Field label="Home pens"><input className="input" type="number" min={0} name="homePens" defaultValue={match.homePens ?? ""} /></Field>
-            <Field label="Away pens"><input className="input" type="number" min={0} name="awayPens" defaultValue={match.awayPens ?? ""} /></Field>
+          <FormSection
+            title="Result"
+            hint="Worked out from the goals below. To change the score, add, edit or delete goals in “Goals & cards”; type a score here only if there are no goal records."
+          />
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-3">
+            <Field label={`${homeName} goals`}><input className="input" type="number" min={0} name="homeScore" defaultValue={match.homeScore} /></Field>
+            <Field label={`${awayName} goals`}><input className="input" type="number" min={0} name="awayScore" defaultValue={match.awayScore} /></Field>
+          </div>
+          <FormSection title="Penalty shoot-out" hint="Knockout games that end level only. Leave both empty if there was no shoot-out." />
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-3">
+            <Field label={`${homeName} penalties scored`}><input className="input" type="number" min={0} name="homePens" defaultValue={match.homePens ?? ""} /></Field>
+            <Field label={`${awayName} penalties scored`}><input className="input" type="number" min={0} name="awayPens" defaultValue={match.awayPens ?? ""} /></Field>
           </div>
         </>
       )}

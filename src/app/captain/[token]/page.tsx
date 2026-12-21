@@ -364,7 +364,7 @@ export default async function CaptainPage({ params, searchParams }: { params: Pr
 
       <p className="rounded-2xl border border-line bg-surface/60 px-5 py-4 text-xs leading-relaxed text-subtle">
         🔒 Keep this page to yourself: anyone with its link or your login can change your roster. You can fix a player&apos;s name at any time; once they have signed, only the league
-        can remove them. Need help? Email the league at {LEAGUE.email}.
+        can remove them. Need help? Message the league through the contact form on wsfl.ca.
       </p>
     </div>
   );

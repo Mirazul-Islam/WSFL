@@ -110,7 +110,7 @@ export default function PrivacyPage() {
               <li>Ask us to delete your information. We may need to keep your signed waiver and match records, as explained above.</li>
             </ul>,
             <p key="b">
-              Email <a href={`mailto:${LEAGUE.email}`}>{LEAGUE.email}</a> or use the <Link href="/contact">contact form</Link>. We&apos;ll reply within 30 days.
+              Use the <Link href="/contact">contact form</Link>. We&apos;ll reply within 30 days.
             </p>,
           ],
         },

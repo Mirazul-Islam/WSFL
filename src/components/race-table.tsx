@@ -102,6 +102,7 @@ export function RaceTable({ rows, qualifiers, cutLabel = "Semi-final line" }: { 
                         </Link>
                         {r.tag === "Q" && <span className="shrink-0 rounded bg-gold px-1 text-[9px] font-bold text-ink" title="Through to the semi-finals">Q</span>}
                         {r.tag === "E" && <span className="shrink-0 rounded bg-surface-3 px-1 text-[9px] font-bold text-subtle" title="Can no longer qualify">OUT</span>}
+                        {r.bonus > 0 && <span className="shrink-0 rounded bg-win/15 px-1 text-[10px] font-bold text-green-300" title={`${r.bonus} extra point(s) awarded`}>+{r.bonus}</span>}
                         {r.deducted > 0 && <span className="shrink-0 rounded bg-loss/15 px-1 text-[10px] font-bold text-red-300" title={`${r.deducted} point(s) deducted`}>−{r.deducted}</span>}
                       </span>
                       {r.live ? (

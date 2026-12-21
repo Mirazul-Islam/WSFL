@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { FacebookIcon, InstagramIcon, MailIcon, TiktokIcon, TrophyIcon } from "@/components/icons";
+import { FacebookIcon, InstagramIcon, TiktokIcon, TrophyIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
 
@@ -100,7 +100,7 @@ export default function AboutPage() {
             <ul className="mt-4 space-y-2 text-sm text-muted">
               <li>• Covers the first {LEAGUE.fees.playersIncluded} players ($80 each); extra players ${LEAGUE.fees.extraPlayer}</li>
               <li>• Rosters of {LEAGUE.roster.min}–{LEAGUE.roster.max} players, max one player under 17</li>
-              <li>• Payment by e-transfer to {LEAGUE.email}</li>
+              <li>• Payment by e-transfer; your captain gets the details from the organizers</li>
               <li>• Every player signs the digital waiver before their first match</li>
             </ul>
           </div>
@@ -111,7 +111,6 @@ export default function AboutPage() {
               <a className="btn-ghost justify-start" href={LEAGUE.instagramUrl} target="_blank" rel="noreferrer"><InstagramIcon size={16} /> @{LEAGUE.instagram}</a>
               <a className="btn-ghost justify-start" href={LEAGUE.facebookUrl} target="_blank" rel="noreferrer"><FacebookIcon size={16} /> {LEAGUE.facebook}</a>
               <a className="btn-ghost justify-start" href={LEAGUE.tiktokUrl} target="_blank" rel="noreferrer"><TiktokIcon size={16} /> @{LEAGUE.tiktok} on TikTok</a>
-              <a className="btn-ghost justify-start" href={`mailto:${LEAGUE.email}`}><MailIcon size={16} /> {LEAGUE.email}</a>
               <Link className="btn-gold" href="/contact">Send us a message</Link>
             </div>
           </div>

@@ -66,6 +66,11 @@ export function StandingsTable({
                 <Link href={`/teams/${r.team.id}`} className="flex items-center gap-2.5 font-semibold hover:text-gold">
                   <TeamBadge team={r.team} size={24} />
                   <span className="truncate">{compact ? r.team.name : r.team.name}</span>
+                  {r.bonus > 0 && (
+                    <span className="pill bg-win/15 px-1.5 text-[10px] text-green-300" title={`${r.bonus} extra point(s) awarded`}>
+                      +{r.bonus}
+                    </span>
+                  )}
                   {r.deducted > 0 && (
                     <span className="pill bg-loss/15 px-1.5 text-[10px] text-red-300" title={`${r.deducted} point(s) deducted`}>
                       −{r.deducted}

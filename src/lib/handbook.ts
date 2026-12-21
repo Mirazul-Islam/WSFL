@@ -22,7 +22,7 @@ export const HANDBOOK: RuleSection[] = [
     id: "payment",
     title: "Payment & registration",
     rules: [
-      { title: "Payment method", text: "Payment is accepted exclusively by e-transfer to wisegroupp@gmail.com." },
+      { title: "Payment method", text: "Payment is accepted exclusively by e-transfer. Captains get the payment details from the organizers." },
       { title: "Registration fees", text: "The team registration fee is $800 for the first 10 players ($80 per player); additional players cost $40 each." },
       { title: "Fee coverage", text: "Fees cover facility bookings, referee compensation, training bibs and laundering, footballs, referee equipment, prizes, drinks, bananas and other tournament supplies." },
       { title: "Disciplinary charges", text: "No deposit is required. Players who violate tournament rules are subject to a minimum $50 fine, depending on the offence, as a condition of continued participation." },

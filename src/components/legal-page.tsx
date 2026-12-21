@@ -38,8 +38,8 @@ export function LegalPage({ eyebrow, title, intro, updated, sections }: { eyebro
             </section>
           ))}
           <p className="border-t border-line pt-6 text-sm text-subtle">
-            {LEAGUE.legal.name}, {LEAGUE.legal.form}. Registry ID {LEAGUE.legal.registryId}. Questions:{" "}
-            <a className="text-gold" href={`mailto:${LEAGUE.email}`}>{LEAGUE.email}</a> or the <Link className="text-gold" href="/contact">contact form</Link>.
+            {LEAGUE.legal.name}, {LEAGUE.legal.form}. Registry ID {LEAGUE.legal.registryId}. Questions? Use the{" "}
+            <Link className="text-gold" href="/contact">contact form</Link>.
           </p>
         </div>
       </div>

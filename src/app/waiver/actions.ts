@@ -8,7 +8,6 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { players, teams, waivers } from "@/db/schema";
 import { audit } from "@/lib/auth";
-import { LEAGUE } from "@/lib/league";
 import { sendMail, validEmail } from "@/lib/mail";
 import { allSignedMail, waiverSignedMail } from "@/lib/mail-templates";
 import { ageOn } from "@/lib/time";
@@ -141,7 +140,7 @@ export async function signWaiver(
     if (/unique|duplicate/i.test(msg))
       return { error: "This waiver has already been signed." };
     return {
-      error: `Sorry, your waiver couldn't be saved. Please try again in a minute, or email the league at ${LEAGUE.email}. (Details: ${msg.slice(0, 160)})`,
+      error: `Sorry, your waiver couldn't be saved. Please try again in a minute, or ask your captain to let the league know. (Details: ${msg.slice(0, 160)})`,
     };
   }
   await db

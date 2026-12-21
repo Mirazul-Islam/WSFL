@@ -169,11 +169,11 @@ export default async function TeamPage({ params }: Params) {
           </div>
           {deds.length > 0 && (
             <div className="card p-4">
-              <p className="eyebrow mb-2 text-red-300">Points deductions</p>
+              <p className="eyebrow mb-2 text-muted">Points adjustments</p>
               <ul className="space-y-1 text-sm text-muted">
                 {deds.map((d) => (
                   <li key={d.id}>
-                    −{d.points} · {d.reason}
+                    <span className={d.points < 0 ? "font-semibold text-green-300" : "font-semibold text-red-300"}>{d.points < 0 ? `+${-d.points}` : `−${d.points}`}</span> · {d.reason}
                   </li>
                 ))}
               </ul>

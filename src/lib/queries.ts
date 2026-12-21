@@ -50,7 +50,10 @@ export type StandingRow = {
   gf: number;
   ga: number;
   gd: number;
+  /** Points taken away by the league (positive number). */
   deducted: number;
+  /** Extra points awarded by the league. */
+  bonus: number;
   points: number;
   form: Form[];
 };
@@ -69,7 +72,7 @@ export function computeStandings(
 ) {
   const rows = new Map<number, StandingRow>();
   for (const t of teamList) {
-    rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, deducted: 0, points: 0, form: [] });
+    rows.set(t.id, { team: t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, deducted: 0, bonus: 0, points: 0, form: [] });
   }
   const finished = matchList
     .filter((m) => (m.stage === "group" || m.stage === "crossover") && m.status === "finished" && m.homeTeamId && m.awayTeamId)
@@ -100,11 +103,13 @@ export function computeStandings(
   }
   for (const d of deductionList) {
     const r = rows.get(d.teamId);
-    if (r) r.deducted += d.points;
+    // Adjustments are stored as points taken away; a negative number is extra points awarded.
+    if (r && d.points > 0) r.deducted += d.points;
+    else if (r && d.points < 0) r.bonus += -d.points;
   }
   for (const r of rows.values()) {
     r.gd = r.gf - r.ga;
-    r.points -= r.deducted;
+    r.points += r.bonus - r.deducted;
     r.form = r.form.slice(-5);
   }
   return [...rows.values()].sort(

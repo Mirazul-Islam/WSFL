@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { db } from "@/db";
 import { contactMessages } from "@/db/schema";
 import { audit } from "@/lib/auth";
-import { LEAGUE, siteUrl } from "@/lib/league";
+import { siteUrl } from "@/lib/league";
 import { leagueInbox, sendMail, validEmail } from "@/lib/mail";
 import { optStr, str, type ActionResult } from "@/lib/utils";
 import { CONTACT_TOPICS } from "./topics";
@@ -53,7 +53,7 @@ export async function sendContact(
       );
     if (recent.n >= 5)
       return {
-        error: `Too many messages from this connection. Please email us at ${LEAGUE.email}.`,
+        error: `Too many messages from this connection. Please try again later.`,
       };
   }
 
