@@ -54,7 +54,6 @@ export default async function Discipline() {
               <input className="input" name="reason" list="reasons" required placeholder="e.g. Arrived 10 minutes late, or Fair play award" />
               <datalist id="reasons">
                 <option value="Arrived 10 minutes late" />
-                <option value="Missed match (no-show)" />
                 <option value="More than eight players on the field" />
                 <option value="Fewer than six players to start" />
                 <option value="Misconduct" />
@@ -64,7 +63,7 @@ export default async function Discipline() {
             </Field>
             <div className="sm:col-span-2"><Submit>Apply</Submit></div>
           </ActionForm>
-          <p className="mt-4 text-xs text-subtle">Handbook guide: late 10 min → −3 · no-show → −3 (plus 3–0) · 9+ players on field → −3.</p>
+          <p className="mt-4 text-xs text-subtle">Handbook guide: late 10 min → −3 · no-show → 3–0 forfeit, no deduction (record it on the match) · 9+ players on field → −3.</p>
         </Panel>
         <Panel title={`Points adjustments (${deds.length})`}>
           <ul className="divide-y divide-line">

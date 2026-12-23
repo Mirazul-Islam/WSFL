@@ -155,6 +155,13 @@
       "when": 1797542815846,
       "tag": "20261217212655_match23_back_to_jan9",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798046728663,
+      "tag": "20261223172528_forfeit_no_deduction",
+      "breakpoints": true
     }
   ]
 }

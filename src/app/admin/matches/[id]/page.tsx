@@ -1,8 +1,8 @@
-import { and, eq, ilike, inArray, or } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { deductions, users } from "@/db/schema";
+import { users } from "@/db/schema";
 import { clearForfeit, deleteEventAdmin, deleteMatch, recordForfeit } from "@/app/admin/actions";
 import { MatchForm } from "@/components/admin-forms";
 import { ActionButton, ActionForm, Field, Submit } from "@/components/forms";
@@ -17,13 +17,10 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
   const id = Number((await params).id);
   const m = await getMatchDetail(id);
   if (!m) notFound();
-  const [teamList, groupList, refs, forfeitDeds, roster] = await Promise.all([
+  const [teamList, groupList, refs, roster] = await Promise.all([
     getTeams(m.seasonId),
     getGroups(m.seasonId),
     db.query.users.findMany({ where: or(inArray(users.role, ["referee", "admin"]), eq(users.canReferee, true)), columns: { id: true, name: true, active: true } }),
-    db.query.deductions.findMany({
-      where: and(eq(deductions.matchId, m.id), or(ilike(deductions.reason, "%no-show%"), ilike(deductions.reason, "%no show%"), ilike(deductions.reason, "%missed match%"), ilike(deductions.reason, "%forfeit%"))),
-    }),
     getRosters([m.homeTeamId, m.awayTeamId].filter((t): t is number => !!t)),
   ]);
   const squad = (teamId: number | null) =>
@@ -45,7 +42,6 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
       {m.forfeitBy && (
         <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
           {m.forfeitBy === "both" ? "Recorded as a forfeit by both teams: 0–0, no points for either." : `Recorded as a forfeit by ${m.forfeitBy === "home" ? home : away}: 3–0 to ${m.forfeitBy === "home" ? away : home}.`}
-          {forfeitDeds.length > 0 && ` Deduction: −${forfeitDeds[0].points} pts${forfeitDeds.length > 1 ? " each" : ""}.`}
         </p>
       )}
 
@@ -101,18 +97,9 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
         <Panel title="No-show / forfeit">
           <span id="forfeit" className="block scroll-mt-24" />
           <p className="mb-4 text-sm text-muted">
-            Handbook: a team that doesn&apos;t show up loses 3–0 and gets a 3-point deduction. If neither team shows up, it&apos;s 0–0, a loss for both and no points
-            (the deduction applies to both). Forfeit goals don&apos;t count toward player stats. Applying again replaces the earlier forfeit, so points are never taken twice.
+            Handbook: a team that doesn&apos;t show up loses the match 3–0. No points are taken off on top of that. If neither team shows up, it&apos;s 0–0 and a
+            loss for both. Forfeit goals don&apos;t count toward player stats.
           </p>
-          {forfeitDeds.length > 0 && (
-            <ul className="mb-4 space-y-1 text-sm">
-              {forfeitDeds.map((d) => (
-                <li key={d.id} className="text-red-300">
-                  −{d.points} pts · {d.teamId === m.homeTeamId ? home : d.teamId === m.awayTeamId ? away : "Team"} · {d.reason}
-                </li>
-              ))}
-            </ul>
-          )}
           <ActionForm action={recordForfeit.bind(null, m.id)} className="grid gap-4 sm:grid-cols-2">
             <Field label="Team that didn't show up">
               <select className="input" name="side" required defaultValue={m.forfeitBy ?? ""}>
@@ -122,8 +109,6 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
                 <option value="both">Both teams (neither showed up)</option>
               </select>
             </Field>
-            <Field label="Points to deduct"><input className="input" type="number" name="deduct" min={0} defaultValue={forfeitDeds[0]?.points ?? 3} /></Field>
-            <Field label="Reason" className="sm:col-span-2"><input className="input" name="reason" defaultValue={forfeitDeds[0]?.reason ?? "Missed match (no-show)"} /></Field>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
               <Submit pendingText="Saving…">{m.forfeitBy ? "Update forfeit" : "Record forfeit"}</Submit>
             </div>

@@ -305,8 +305,8 @@ function forfeitDeductions(matchId: number) {
 }
 
 /**
- * Record a no-show / forfeit: 3–0 to the opponent and a points deduction (handbook: 3).
- * Safe to apply again: it replaces the forfeit's earlier deduction instead of stacking another one.
+ * Record a no-show / forfeit: a 3–0 loss for the team that didn't show up, and nothing more (no points deduction).
+ * If neither team showed up it's 0–0 and a loss for both. Any deduction left from the old rule is removed.
  */
 export async function recordForfeit(matchId: number, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const me = await requireAdmin();
@@ -314,26 +314,17 @@ export async function recordForfeit(matchId: number, _: ActionResult, fd: FormDa
   if (side !== "home" && side !== "away" && side !== "both") return { error: "Choose which team didn't show up." };
   const m = await db.query.matches.findFirst({ where: eq(matches.id, matchId), with: { homeTeam: true, awayTeam: true } });
   if (!m) return { error: "Match not found." };
-  const pts = Math.max(0, optInt(fd, "deduct") ?? 0);
-  let reason = str(fd, "reason") || "Missed match (no-show)";
-  if (!/no.?show|missed match|forfeit/i.test(reason)) reason = `Forfeit: ${reason}`;
-
   await db.update(matches).set({ forfeitBy: side, status: "finished", endedAt: m.endedAt ?? new Date(), updatedAt: new Date() }).where(eq(matches.id, matchId));
   await recalcScore(matchId);
   await db.delete(deductions).where(forfeitDeductions(matchId));
-  const offenders = (side === "both" ? [m.homeTeamId, m.awayTeamId] : [side === "home" ? m.homeTeamId : m.awayTeamId]).filter((t): t is number => !!t);
-  if (pts > 0) {
-    for (const teamId of offenders) await db.insert(deductions).values({ seasonId: m.seasonId, teamId, matchId, points: pts, reason, createdBy: me.id });
-  }
-  await audit(me.id, "match.forfeit", { matchId, side, deduct: pts });
+  await audit(me.id, "match.forfeit", { matchId, side });
   refresh();
   const homeName = m.homeTeam?.name ?? "Home", awayName = m.awayTeam?.name ?? "Away";
   const result = side === "both" ? "0–0, a loss for both teams" : side === "home" ? `${awayName} win 3–0` : `${homeName} win 3–0`;
-  const ded = pts > 0 ? ` and −${pts} point${pts === 1 ? "" : "s"} for ${side === "both" ? "each team" : side === "home" ? homeName : awayName}` : "";
-  return { ok: `Saved: ${result}${ded}.` };
+  return { ok: `Saved: ${result}.` };
 }
 
-/** Undo a forfeit: the match goes back to its recorded score, and the forfeit's deduction is removed. */
+/** Undo a forfeit: the match goes back to its recorded score. */
 export async function clearForfeit(matchId: number): Promise<ActionResult> {
   const me = await requireAdmin();
   await db.update(matches).set({ forfeitBy: null, updatedAt: new Date() }).where(eq(matches.id, matchId));
