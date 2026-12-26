@@ -3,7 +3,7 @@
  * throws a TypeError, which would otherwise crash the whole page with "Application error".
  * `safely` turns that into a normal { error } result so the form just says "try again".
  */
-export const OFFLINE_MSG = "Couldn't reach the server. Check your connection and try again. Nothing was saved.";
+export const OFFLINE_MSG = "Couldn't reach the server. Check your connection and try again.";
 
 export function isNetworkError(e: unknown): boolean {
   return e instanceof TypeError && /fetch|load failed|network/i.test(e.message);

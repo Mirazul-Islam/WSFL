@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { matchEvents, matches, players, users, type EventType, type Match, type User } from "@/db/schema";
 import { audit, requireReferee } from "@/lib/auth";
+import { SECOND_YELLOW, dropOrphanSecondYellowRed, syncRedSuspension } from "@/lib/cards";
 import { recalcScore } from "@/lib/queries";
 import { validImage } from "@/lib/images";
 import type { ActionResult } from "@/lib/utils";
@@ -88,7 +89,7 @@ export async function matchControl(matchId: number, action: Control): Promise<R>
 
 export async function addMatchEvent(
   matchId: number,
-  input: { type: EventType; side: "home" | "away"; playerId: number | null; minute: number | null; note?: string },
+  input: { type: EventType; side: "home" | "away"; playerId: number | null; minute: number | null; note?: string; /** Yellows the referee saw on this player when confirming the card. */ seenYellows?: number },
 ): Promise<R> {
   const { me, m, error } = await load(matchId);
   if (error || !m) return { error: error ?? "Not found" };
@@ -100,6 +101,15 @@ export async function addMatchEvent(
   if (input.playerId) {
     const p = await db.query.players.findFirst({ where: eq(players.id, input.playerId) });
     if (!p || p.teamId !== sideTeam) return { error: "That player isn't on this team." };
+  }
+  const isCard = input.type === "yellow" || input.type === "red";
+  if (isCard && input.playerId) {
+    // A repeat of a card that already went through (slow signal, second phone) must not become a second yellow and a red.
+    const cards = await db.query.matchEvents.findMany({ where: and(eq(matchEvents.matchId, matchId), eq(matchEvents.playerId, input.playerId)) });
+    if (cards.some((c) => c.type === "red")) return { error: "That player has already been sent off in this match. Nothing was added." };
+    const yellows = cards.filter((c) => c.type === "yellow").length;
+    if (input.type === "yellow" && yellows !== (input.seenYellows ?? 0))
+      return { error: "This player's cards changed since your screen last updated, so nothing was added. Check the match events below, then give the card again if it's still needed." };
   }
   // Own goals are credited to the opponent; the player is from the side that conceded.
   const creditedTeam = input.type === "own_goal" ? otherTeam : sideTeam;
@@ -116,10 +126,10 @@ export async function addMatchEvent(
     const yellows = await db.query.matchEvents.findMany({
       where: and(eq(matchEvents.matchId, matchId), eq(matchEvents.playerId, input.playerId), eq(matchEvents.type, "yellow")),
     });
-    if (yellows.length === 2) {
+    if (yellows.length >= 2) {
       const [red] = await db
         .insert(matchEvents)
-        .values({ matchId, teamId: sideTeam, playerId: input.playerId, type: "red", minute, note: "Second yellow", createdBy: me.id })
+        .values({ matchId, teamId: sideTeam, playerId: input.playerId, type: "red", minute, note: SECOND_YELLOW, createdBy: me.id })
         .returning({ id: matchEvents.id });
       undo.push(red.id);
       input = { ...input, type: "red" };
@@ -154,17 +164,11 @@ export async function removeMatchEvent(eventId: number): Promise<R> {
   const { me, error } = await load(e.matchId);
   if (error) return { error };
   await db.delete(matchEvents).where(eq(matchEvents.id, eventId));
-  // Undoing a red card lifts the automatic suspension it created (unless another red in this match remains).
-  if (e.type === "red" && e.playerId) {
-    const p = await db.query.players.findFirst({ where: eq(players.id, e.playerId) });
-    const otherRed = await db.query.matchEvents.findFirst({
-      where: and(eq(matchEvents.matchId, e.matchId), eq(matchEvents.playerId, e.playerId), eq(matchEvents.type, "red")),
-    });
-    if (p?.status === "suspended" && p.statusNote?.includes(`match #${e.matchId} `) && !otherRed)
-      await db.update(players).set({ status: "active", statusNote: null }).where(eq(players.id, e.playerId));
-  }
+  // Taking back a yellow also takes back the red it caused; losing the red lifts the automatic suspension.
+  if (e.type === "yellow") await dropOrphanSecondYellowRed(e.matchId, e.playerId);
+  if (e.type === "yellow" || e.type === "red") await syncRedSuspension(e.matchId, e.playerId);
   await recalcScore(e.matchId);
-  await audit(me.id, "event.remove", { eventId, matchId: e.matchId, type: e.type });
+  await audit(me.id, "event.remove", { eventId, matchId: e.matchId, type: e.type, playerId: e.playerId, minute: e.minute });
   refresh(e.matchId);
   return {};
 }

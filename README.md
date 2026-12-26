@@ -2,9 +2,9 @@
 
 Website and league management system for the Wise SFL annual tournament (Halifax, BMO Centre).
 
-- **Public site**: live scores, fixtures and results, group tables with form guide, team pages with squads, golden boot and discipline stats, rules (from the handbook), hall of champions, contact.
+- **Public site**: live scores, fixtures and results, group tables with form guide, team pages with squads, golden boot and discipline stats, rules (from the handbook), hall of champions, sponsor wall (title, gold, silver, bronze), referee applications (`/careers`), contact.
 - **Admin console** (`/admin`, super access): seasons and groups, teams and rosters, fixture generator, knockout bracket, match editing, forfeits, points deductions, suspensions, staff accounts, digital waivers, activity log.
-- **Referee console** (`/referee`): built for phones at the pitch. Kick-off, half-time and full-time controls, goals, penalties, own goals, cards with the match minute filled in, undo, shoot-outs and a private match report. A second yellow becomes a red automatically, and a red card marks the player as suspended.
+- **Referee console** (`/referee`): built for phones at the pitch. Kick-off, half-time and full-time controls, goals, penalties, own goals, cards with the match minute filled in, undo, shoot-outs and a private match report. Cards ask for confirmation before they are saved. A second yellow becomes a red automatically, and a red card marks the player as suspended.
 - **Digital waivers** (`/waiver/<link>`): every player signs with a finger or mouse on their phone. Each team gets one link to share in its group chat, and each player also gets a personal link. Players under 19 (Nova Scotia's age of majority) also need a parent or guardian signature. Signed waivers are stored with a timestamp, IP address and waiver version, and can be printed or saved as PDF.
 
 > ⚠️ The waiver wording in `src/lib/waiver.ts` is a template drafted from the handbook. Have a lawyer licensed in Nova Scotia review it before you rely on it.

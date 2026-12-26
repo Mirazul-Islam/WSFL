@@ -5,7 +5,8 @@ import { sponsors, type Sponsor, type SponsorTier } from "@/db/schema";
 export const SPONSOR_TIERS: Record<SponsorTier, { label: string; order: number }> = {
   title: { label: "Title sponsor", order: 0 },
   gold: { label: "Gold sponsor", order: 1 },
-  partner: { label: "Partner", order: 2 },
+  silver: { label: "Silver sponsor", order: 2 },
+  bronze: { label: "Bronze sponsor", order: 3 },
 };
 
 /** Sponsors shown on the site, best tier first. Never throws: a sponsor list must not take a page down. */

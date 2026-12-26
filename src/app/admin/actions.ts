@@ -9,6 +9,7 @@ import {
   type EventType, type MatchStage, type MatchStatus, type PlayerStatus, type Role,
 } from "@/db/schema";
 import { audit, hashPassword, requireAdmin } from "@/lib/auth";
+import { dropOrphanSecondYellowRed, syncRedSuspension } from "@/lib/cards";
 import { LEAGUE, siteUrl } from "@/lib/league";
 import { getStandings, recalcScore } from "@/lib/queries";
 import { mailReady, sendMail } from "@/lib/mail";
@@ -538,20 +539,6 @@ export async function saveUser(_: ActionResult, fd: FormData): Promise<ActionRes
 
 const EVENT_TYPES: EventType[] = ["goal", "penalty_goal", "own_goal", "yellow", "red"];
 
-/** A red card from this match suspends the player; removing it lifts that suspension (if no other red in the match remains). */
-async function syncRedSuspension(matchId: number, playerId: number | null | undefined) {
-  if (!playerId) return;
-  const red = await db.query.matchEvents.findFirst({ where: and(eq(matchEvents.matchId, matchId), eq(matchEvents.playerId, playerId), eq(matchEvents.type, "red")) });
-  const p = await db.query.players.findFirst({ where: eq(players.id, playerId) });
-  if (!p) return;
-  const fromThisMatch = p.statusNote?.includes(`match #${matchId} `);
-  if (red && p.status === "active") {
-    await db.update(players).set({ status: "suspended", statusNote: `Red card in match #${matchId} — suspension length to be set by referee/admin` }).where(eq(players.id, playerId));
-  } else if (!red && p.status === "suspended" && fromThisMatch) {
-    await db.update(players).set({ status: "active", statusNote: null }).where(eq(players.id, playerId));
-  }
-}
-
 /**
  * Admin: add a goal or card to a match, or correct one (type, team, player, minute).
  * "side" is the team the player plays for; an own goal is credited to the other team, as in the referee console.
@@ -587,6 +574,7 @@ export async function saveEventAdmin(matchId: number, eventId: number | null, _:
     await db.insert(matchEvents).values({ matchId, teamId, playerId: playerId ?? null, type, minute, note: "Added by admin", createdBy: me.id });
   }
   await recalcScore(matchId);
+  if (before) await dropOrphanSecondYellowRed(matchId, before.playerId);
   await syncRedSuspension(matchId, playerId);
   if (before?.playerId && before.playerId !== playerId) await syncRedSuspension(matchId, before.playerId);
   await audit(me.id, eventId ? "event.edit" : "event.add_admin", { matchId, eventId, type, side, playerId, minute });
@@ -602,8 +590,9 @@ export async function deleteEventAdmin(eventId: number) {
   if (!e) return;
   await db.delete(matchEvents).where(eq(matchEvents.id, eventId));
   await recalcScore(e.matchId);
-  if (e.type === "red") await syncRedSuspension(e.matchId, e.playerId);
-  await audit(me.id, "event.delete", { eventId, matchId: e.matchId });
+  if (e.type === "yellow") await dropOrphanSecondYellowRed(e.matchId, e.playerId);
+  if (e.type === "yellow" || e.type === "red") await syncRedSuspension(e.matchId, e.playerId);
+  await audit(me.id, "event.delete", { eventId, matchId: e.matchId, type: e.type, playerId: e.playerId, minute: e.minute });
   refresh();
 }
 

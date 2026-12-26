@@ -1,6 +1,6 @@
 import { count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { contactMessages, players, waivers } from "@/db/schema";
+import { contactMessages, jobApplications, players, waivers } from "@/db/schema";
 import { StaffShell } from "@/components/staff-shell";
 import { requireAdmin } from "@/lib/auth";
 
@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .leftJoin(waivers, eq(waivers.playerId, players.id))
     .where(isNull(waivers.id));
   const [{ n: unread }] = await db.select({ n: count() }).from(contactMessages).where(eq(contactMessages.handled, false));
+  const [{ n: newApplications }] = await db.select({ n: count() }).from(jobApplications).where(eq(jobApplications.status, "new"));
   return (
     <StaffShell
       user={user}
@@ -24,6 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/matches", label: "Schedule", icon: "calendar", group: "Matchday" },
         { href: "/referee", label: "Live scoring", icon: "whistle", group: "Matchday" },
         { href: "/admin/referees", label: "Referees", icon: "flag", group: "Matchday" },
+        { href: "/admin/applications", label: "Applications", badge: newApplications, icon: "file", group: "Matchday" },
         { href: "/admin/discipline", label: "Discipline", icon: "card", group: "Matchday" },
         { href: "/admin/teams", label: "Teams & players", icon: "shield", group: "Teams" },
         { href: "/admin/waivers", label: "Waivers", badge: unsigned, icon: "file", group: "Teams" },

@@ -69,7 +69,7 @@ function SponsorForm({ s }: { s?: Sponsor }) {
         <input className="input" name="name" defaultValue={s?.name} required />
       </Field>
       <Field label="Level">
-        <select className="input" name="tier" defaultValue={s?.tier ?? "partner"}>
+        <select className="input" name="tier" defaultValue={s?.tier ?? "gold"}>
           {Object.entries(SPONSOR_TIERS).map(([k, t]) => (
             <option key={k} value={k}>
               {t.label}

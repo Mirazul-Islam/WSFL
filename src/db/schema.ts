@@ -232,13 +232,13 @@ export const emailLog = pgTable(
   (t) => [index("email_log_created_idx").on(t.createdAt)],
 );
 
-export type SponsorTier = "title" | "gold" | "partner";
+export type SponsorTier = "title" | "gold" | "silver" | "bronze";
 
 /** League sponsors, shown on /sponsors and in the site footer. Managed in Admin -> Sponsors. */
 export const sponsors = pgTable("sponsors", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  tier: text("tier").$type<SponsorTier>().notNull().default("partner"),
+  tier: text("tier").$type<SponsorTier>().notNull().default("bronze"),
   /** Logo as a small PNG data URL (cleaned up in the browser before upload). */
   logo: image("logo"),
   url: text("url"),
@@ -262,6 +262,26 @@ export const contactMessages = pgTable("contact_messages", {
   createdAt: createdAt(),
 });
 export type ContactMessage = typeof contactMessages.$inferSelect;
+
+export type ApplicationStatus = "new" | "contacted" | "hired" | "declined";
+
+/** Applications from the public careers page. Kept even if the email notification fails. */
+export const jobApplications = pgTable("job_applications", {
+  id: serial("id").primaryKey(),
+  /** Role key from lib/careers.ts. */
+  role: text("role").notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  /** Nights the person can usually work, e.g. ["Fri", "Sat"]. */
+  availability: jsonb("availability").$type<string[]>().notNull(),
+  experience: text("experience").notNull(),
+  message: text("message"),
+  status: text("status").$type<ApplicationStatus>().notNull().default("new"),
+  ipAddress: text("ip_address"),
+  createdAt: createdAt(),
+});
+export type JobApplication = typeof jobApplications.$inferSelect;
 
 export const auditLog = pgTable("audit_log", {
   id: serial("id").primaryKey(),

@@ -1,6 +1,6 @@
 "use client";
 
-import { safely } from "@/lib/net";
+import { OFFLINE_MSG, safely } from "@/lib/net";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addMatchEvent, matchControl, removeMatchEvent, removeMatchEvents, savePenalties, saveReport, type Control } from "@/app/referee/actions";
@@ -83,7 +83,8 @@ export function RefereeConsole({ m, isAdmin }: { m: ConsoleMatch; isAdmin: boole
   const run = (fn: () => Promise<{ ok?: string; error?: string; undo?: number[] } | void>, label?: string) =>
     start(async () => {
       const r = await safely(fn);
-      if (r?.error) setError(r.error);
+      // A lost connection doesn't mean it wasn't saved: the reply may be what got lost.
+      if (r?.error) setError(r.error === OFFLINE_MSG ? "The connection dropped. Check the match events below to see if it was saved before you try again." : r.error);
       else {
         setError(null);
         const extra = r?.ok?.startsWith("Recorded.") ? r.ok.slice(9).trim() : "";
@@ -307,13 +308,24 @@ function EventSheet({
   m: ConsoleMatch;
   defaultMinute: number | null;
   onClose: () => void;
-  onRecord: (input: { type: EventType; side: Side; playerId: number | null; minute: number | null }, label: string) => void;
+  onRecord: (input: { type: EventType; side: Side; playerId: number | null; minute: number | null; seenYellows?: number }, label: string) => void;
 }) {
   const [side, setSide] = useState<Side | null>(null);
   const [kind, setKind] = useState<"goal" | "penalty_goal" | "own_goal">("goal");
   const [minute, setMinute] = useState(defaultMinute?.toString() ?? "");
   const min = minute === "" ? null : Number(minute);
   const sheetRef = useRef<HTMLDivElement>(null);
+  /** Cards need a second, deliberate tap: the player picked, waiting for confirmation. */
+  const [pick, setPick] = useState<{ p: ConsolePlayer | null } | null>(null);
+  // Each step replaces the last one under the same finger, so a double tap on a team used to land on a player
+  // and record a card for them. Ignore taps for a moment after the sheet opens or moves on a step.
+  const [shownAt, setShownAt] = useState(() => Date.now());
+  const settled = () => Date.now() - shownAt > 500;
+  const go = (fn: () => void) => {
+    if (!settled()) return;
+    fn();
+    setShownAt(Date.now());
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -333,7 +345,7 @@ function EventSheet({
     if (!playerSide) return;
     const who = p ? p.name : "Unknown player";
     const label = `${EVENT_LABEL[type]} · ${who}${min != null ? ` ${min}'` : ""}${type === "own_goal" ? ` (for ${team?.shortName})` : ""}`;
-    onRecord({ type, side: playerSide, playerId: p?.id ?? null, minute: min }, label);
+    onRecord({ type, side: playerSide, playerId: p?.id ?? null, minute: min, seenYellows: p ? cards(p.id).y : undefined }, label);
   };
 
   const cards = (pid: number) => ({
@@ -341,6 +353,11 @@ function EventSheet({
     r: m.events.some((e) => e.playerId === pid && e.type === "red"),
     g: m.events.filter((e) => e.playerId === pid && (e.type === "goal" || e.type === "penalty_goal")).length,
   });
+  const choose = (p: ConsolePlayer | null) => {
+    if (!settled()) return;
+    if (action === "goal") record(p);
+    else go(() => setPick({ p }));
+  };
   const sorted = [...(playerTeam?.players ?? [])].sort((a, b) => (a.number ?? 999) - (b.number ?? 999) || a.name.localeCompare(b.name));
 
   return (
@@ -354,7 +371,7 @@ function EventSheet({
       >
         <div className="flex items-center gap-3 border-b border-line px-4 py-3">
           {side && (
-            <button className="btn-ghost btn-sm" onClick={() => setSide(null)} aria-label="Back to team">
+            <button className="btn-ghost btn-sm" onClick={() => (pick ? setPick(null) : setSide(null))} aria-label={pick ? "Back to players" : "Back to team"}>
               ←
             </button>
           )}
@@ -384,7 +401,7 @@ function EventSheet({
               return (
                 <button
                   key={s}
-                  onClick={() => setSide(s)}
+                  onClick={() => go(() => setSide(s))}
                   className="flex items-center gap-4 rounded-2xl px-5 py-5 text-left transition active:scale-[.98]"
                   style={{ background: t.color, color: contrastText(t.color) }}
                 >
@@ -394,6 +411,33 @@ function EventSheet({
                 </button>
               );
             })}
+          </div>
+        ) : pick ? (
+          <div className="grid gap-4 p-5 text-center">
+            <span className={cn("mx-auto h-20 w-14 -rotate-6 rounded-lg shadow-lg", action === "yellow" ? "bg-yellow-300" : "bg-red-500")} aria-hidden />
+            <div>
+              <p className="display text-3xl">
+                {pick.p?.number != null && <span className="text-muted">#{pick.p.number} </span>}
+                {pick.p?.name ?? "Unknown player"}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {playerTeam?.name}
+                {min != null && ` · ${min}'`}
+              </p>
+            </div>
+            {action === "yellow" && pick.p && cards(pick.p.id).y >= 1 && (
+              <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">
+                Already on a yellow. This is the second one: it becomes a RED card and the player is suspended.
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn-ghost h-16 text-base" onClick={() => setPick(null)}>
+                Cancel
+              </button>
+              <button className={cn("h-16 rounded-xl text-base font-bold transition active:scale-[.98]", accent)} onClick={() => settled() && record(pick.p)}>
+                Give {action} card
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -423,7 +467,7 @@ function EventSheet({
                 return (
                   <button
                     key={p.id}
-                    onClick={() => record(p)}
+                    onClick={() => choose(p)}
                     disabled={off && action !== "red"}
                     className={cn(
                       "relative flex aspect-square flex-col items-center justify-center rounded-2xl border border-white/10 bg-surface-2 p-1.5 text-center transition active:scale-95 disabled:opacity-35",
@@ -454,7 +498,7 @@ function EventSheet({
                 );
               })}
               <button
-                onClick={() => record(null)}
+                onClick={() => choose(null)}
                 className="flex aspect-square flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 p-2 text-center text-xs font-semibold text-muted active:scale-95"
               >
                 <span className="display text-3xl text-subtle">?</span>
@@ -462,7 +506,7 @@ function EventSheet({
               </button>
             </div>
             <p className="border-t border-line px-4 py-2 text-center text-[11px] text-subtle">
-              Tap a player to record it straight away. You can undo it from the message that pops up.
+              {action === "goal" ? "Tap a player to record it straight away. You can undo it from the message that pops up." : "Tap the player. You confirm the card on the next screen."}
               {sorted.some((p) => !p.waiver) && " Amber dot = waiver not signed."}
             </p>
           </>

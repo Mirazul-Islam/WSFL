@@ -8,7 +8,7 @@ import { audit, requireAdmin } from "@/lib/auth";
 import { validImage } from "@/lib/images";
 import { bool, optInt, optStr, str, type ActionResult } from "@/lib/utils";
 
-const TIERS: SponsorTier[] = ["title", "gold", "partner"];
+const TIERS: SponsorTier[] = ["title", "gold", "silver", "bronze"];
 
 function readUrl(v: string | null): string | null | "invalid" {
   if (!v) return null;
@@ -26,7 +26,7 @@ export async function saveSponsor(_: ActionResult, fd: FormData): Promise<Action
   const id = optInt(fd, "id");
   const name = str(fd, "name");
   if (!name) return { error: "Enter the sponsor's name." };
-  const tier = (TIERS.includes(str(fd, "tier") as SponsorTier) ? str(fd, "tier") : "partner") as SponsorTier;
+  const tier = (TIERS.includes(str(fd, "tier") as SponsorTier) ? str(fd, "tier") : "bronze") as SponsorTier;
   const url = readUrl(optStr(fd, "url"));
   if (url === "invalid") return { error: "That website address doesn't look right." };
   let logo: string | null;

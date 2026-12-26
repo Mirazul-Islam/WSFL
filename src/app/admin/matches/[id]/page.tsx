@@ -10,6 +10,7 @@ import { CardIcon } from "@/components/icons";
 import { AdminHeader, Panel } from "@/components/staff-shell";
 import { AdminEventForm, EVENT_LABEL } from "@/components/admin-event-form";
 import { getGroups, getMatchDetail, getRosters, getTeams } from "@/lib/queries";
+import { formatFull } from "@/lib/time";
 
 export const metadata = { title: "Match" };
 
@@ -23,6 +24,9 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
     db.query.users.findMany({ where: or(inArray(users.role, ["referee", "admin"]), eq(users.canReferee, true)), columns: { id: true, name: true, active: true } }),
     getRosters([m.homeTeamId, m.awayTeamId].filter((t): t is number => !!t)),
   ]);
+  const recorderIds = [...new Set(m.events.map((e) => e.createdBy).filter((x): x is number => !!x))];
+  const recorders = recorderIds.length ? await db.query.users.findMany({ where: inArray(users.id, recorderIds), columns: { id: true, name: true } }) : [];
+  const staffName = new Map(recorders.map((u) => [u.id, u.name]));
   const squad = (teamId: number | null) =>
     roster
       .filter((p) => p.teamId === teamId && p.status !== "banned")
@@ -64,6 +68,10 @@ export default async function AdminMatch({ params }: { params: Promise<{ id: str
                     <span className="font-medium">{e.player ? `${e.player.firstName} ${e.player.lastName}` : "Unknown player"}</span>
                     <span className="block text-xs text-muted">
                       {EVENT_LABEL[e.type]} · counts for {e.teamId === m.homeTeamId ? home : away}
+                    </span>
+                    <span className="block text-xs text-subtle">
+                      {e.createdBy ? `Recorded by ${staffName.get(e.createdBy) ?? "a deleted account"}` : "Not recorded in the console (added from a match sheet or by a removed account)"} · {formatFull(e.createdAt)}
+                      {e.note && ` · ${e.note}`}
                     </span>
                   </span>
                   <ActionButton action={deleteEventAdmin.bind(null, e.id)} confirm="Delete this event?" variant="danger" className="btn-sm">✕</ActionButton>

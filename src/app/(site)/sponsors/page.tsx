@@ -16,6 +16,12 @@ export const metadata: Metadata = {
 };
 export const revalidate = 300;
 
+const WALL = ["gold", "silver", "bronze"] as const;
+type WallTier = (typeof WALL)[number];
+/** Higher levels get fewer, bigger plaques per row. */
+const GRID: Record<WallTier, string> = { gold: "sm:grid-cols-2", silver: "grid-cols-2 lg:grid-cols-3", bronze: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" };
+const HEIGHT: Record<WallTier, string> = { gold: "min-h-60", silver: "min-h-44", bronze: "min-h-32" };
+
 export default async function SponsorsPage() {
   const [list, season] = await Promise.all([getSponsors(), getActiveSeason()]);
   let teamCount = 0,
@@ -27,7 +33,7 @@ export default async function SponsorsPage() {
     if (teamIds.length) [{ n: playerCount }] = await db.select({ n: count() }).from(players).where(inArray(players.teamId, teamIds));
     [{ n: matchCount }] = await db.select({ n: count() }).from(matches).where(eq(matches.seasonId, season.id));
   }
-  const byTier = (t: Sponsor["tier"]) => list.filter((s) => s.tier === t);
+  const titleSponsors = list.filter((s) => s.tier === "title");
 
   return (
     <>
@@ -36,35 +42,41 @@ export default async function SponsorsPage() {
       </PageHeader>
 
       <div className="mx-auto max-w-7xl space-y-16 px-4 pt-12 sm:px-6">
-        {list.length ? (
-          <section className="space-y-10">
-            {(["title", "gold", "partner"] as const).map((tier) => {
-              const ss = byTier(tier);
-              if (!ss.length) return null;
-              return (
-                <div key={tier}>
-                  <p className="eyebrow mb-4">{SPONSOR_TIERS[tier].label}{ss.length > 1 && tier !== "title" ? "s" : ""}</p>
-                  <div className={cn("grid gap-4", tier === "title" ? "md:grid-cols-1" : tier === "gold" ? "sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4")}>
-                    {ss.map((s) => (
-                      <SponsorCard key={s.id} s={s} big={tier === "title"} small={tier === "partner"} />
-                    ))}
-                  </div>
+        <section aria-label="Sponsor wall" className="space-y-12">
+          {titleSponsors.length > 0 && (
+            <div className="grid gap-4">
+              {titleSponsors.map((s) => (
+                <TitleSponsor key={s.id} s={s} />
+              ))}
+            </div>
+          )}
+          {WALL.map((tier) => {
+            const ss = list.filter((s) => s.tier === tier);
+            return (
+              <div key={tier} data-tier={tier}>
+                <div className="mb-5 flex items-center gap-4">
+                  <h2 className="metal-text display text-4xl sm:text-5xl">{tier}</h2>
+                  <span className="metal-line h-px flex-1" aria-hidden />
                 </div>
-              );
-            })}
-          </section>
-        ) : (
-          <section className="card-back rounded-3xl border border-gold/30 p-8 text-center sm:p-12">
-            <p className="eyebrow">Sponsor spot open</p>
-            <h2 className="display mt-3 text-4xl sm:text-5xl">Be the first name on this page</h2>
-            <p className="mx-auto mt-3 max-w-xl text-muted">
-              Every edition of {LEAGUE.name} is run by volunteers on a non-profit budget. Your support goes straight into the tournament.
-            </p>
-            <Link href="/contact?topic=sponsorship" className="btn-gold mt-6 inline-flex">
-              Talk to us about sponsoring
-            </Link>
-          </section>
-        )}
+                <ul className={cn("grid gap-3 sm:gap-4", GRID[tier])}>
+                  {ss.map((s) => (
+                    <li key={s.id}>
+                      <Plaque s={s} />
+                    </li>
+                  ))}
+                  <li>
+                    <Link href="/contact?topic=sponsorship" className={cn("group grid h-full place-items-center rounded-2xl border border-dashed border-line-2 p-4 text-center transition hover:border-[var(--metal)]", HEIGHT[tier])}>
+                      <span>
+                        <span className="block font-semibold text-muted transition group-hover:text-fg">Your logo here</span>
+                        <span className="mt-1 block text-xs text-subtle">Become a {tier} sponsor</span>
+                      </span>
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            );
+          })}
+        </section>
 
         <section className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-start">
           <div>
@@ -123,30 +135,53 @@ export default async function SponsorsPage() {
   );
 }
 
-function SponsorCard({ s, big, small }: { s: Sponsor; big?: boolean; small?: boolean }) {
-  const inner = (
-    <>
-      <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/[0.04]", big ? "size-32 sm:size-40" : small ? "size-20" : "size-24")}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {s.logo ? <img src={s.logo} alt={`${s.name} logo`} className="size-full object-contain p-2" /> : <span className="display px-2 text-center text-xl text-gold">{s.name}</span>}
-      </span>
-      <span className={cn("min-w-0", small && "text-center")}>
-        <span className={cn("display block", big ? "text-4xl sm:text-5xl" : small ? "text-lg" : "text-2xl")}>{s.name}</span>
-        {s.blurb && !small && <span className="mt-1 block text-sm text-muted">{s.blurb}</span>}
-        {s.url && <span className="mt-2 block text-xs font-semibold text-gold">{new URL(s.url).hostname.replace(/^www\./, "")} ↗</span>}
-      </span>
-    </>
-  );
-  const cls = cn(
-    "card flex items-center gap-5 p-5 transition hover:border-gold/40",
-    big && "card-back border-gold/30 flex-col p-8 text-center sm:flex-row sm:text-left",
-    small && "flex-col justify-center gap-3 p-4",
-  );
+function Logo({ s, className }: { s: Sponsor; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (s.logo) return <img src={s.logo} alt="" className={cn("object-contain", className)} />;
+  return null;
+}
+
+function MaybeLink({ s, className, children }: { s: Sponsor; className: string; children: React.ReactNode }) {
   return s.url ? (
-    <a href={s.url} target="_blank" rel="noreferrer sponsored" className={cls}>
-      {inner}
+    <a href={s.url} target="_blank" rel="noreferrer sponsored" className={className}>
+      {children}
     </a>
   ) : (
-    <div className={cls}>{inner}</div>
+    <div className={className}>{children}</div>
+  );
+}
+
+const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+function TitleSponsor({ s }: { s: Sponsor }) {
+  return (
+    <div className="gold-frame rounded-3xl p-[2px]">
+      <MaybeLink s={s} className="card-back flex flex-col items-center gap-6 rounded-[22px] p-8 text-center sm:flex-row sm:gap-10 sm:p-10 sm:text-left">
+        <Logo s={s} className="size-32 shrink-0 sm:size-44" />
+        <span className="min-w-0">
+          <span className="eyebrow block">{SPONSOR_TIERS.title.label}</span>
+          <span className="display mt-2 block break-words text-5xl sm:text-6xl">{s.name}</span>
+          {s.blurb && <span className="mt-3 block max-w-xl text-muted">{s.blurb}</span>}
+          {s.url && <span className="mt-3 block text-sm font-semibold text-gold">{host(s.url)} ↗</span>}
+        </span>
+      </MaybeLink>
+    </div>
+  );
+}
+
+/** One plaque on the wall: a metal frame in the level's colour around the logo. */
+function Plaque({ s }: { s: Sponsor }) {
+  const tier = s.tier as WallTier;
+  return (
+    <div className="metal-frame h-full rounded-2xl p-[2px] transition hover:-translate-y-0.5">
+      <MaybeLink s={s} className={cn("metal-plate flex h-full flex-col items-center justify-center gap-3 rounded-[14px] p-4 text-center", HEIGHT[tier])}>
+        <Logo s={s} className={tier === "gold" ? "h-28 w-full" : tier === "silver" ? "h-20 w-full" : "h-14 w-full"} />
+        <span className="min-w-0 max-w-full">
+          <span className={cn("display block break-words", tier === "gold" ? "text-3xl" : tier === "silver" ? "text-xl" : "text-lg")}>{s.name}</span>
+          {s.blurb && tier === "gold" && <span className="mt-1.5 block text-sm text-muted">{s.blurb}</span>}
+          {s.url && tier !== "bronze" && <span className="metal-ink mt-1.5 block truncate text-xs font-semibold">{host(s.url)} ↗</span>}
+        </span>
+      </MaybeLink>
+    </div>
   );
 }

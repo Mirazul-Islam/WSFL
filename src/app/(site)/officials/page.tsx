@@ -157,10 +157,10 @@ export default async function OfficialsPage() {
             <p className="eyebrow">Join the team</p>
             <h2 className="display mt-3 text-4xl">Want to referee?</h2>
             <p className="mx-auto mt-3 max-w-sm text-sm text-muted">
-              We&apos;re always looking for match officials. Know the game and stay calm under pressure? Tell us which nights you&apos;re free.
+              We&apos;re always looking for match officials. Know the game and stay calm under pressure? It&apos;s paid, on-call work: tell us which nights you&apos;re free.
             </p>
-            <Link href="/contact?topic=become-a-referee" className="btn-gold mx-auto mt-5 inline-flex">
-              Get in touch →
+            <Link href="/careers" className="btn-gold mx-auto mt-5 inline-flex">
+              Apply to referee →
             </Link>
           </div>
         </section>
