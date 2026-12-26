@@ -169,6 +169,13 @@
       "when": 1798303696257,
       "tag": "20261226164816_careers_and_sponsor_tiers",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798304000476,
+      "tag": "20261226165320_squareplay_gold",
+      "breakpoints": true
     }
   ]
 }
