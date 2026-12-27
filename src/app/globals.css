@@ -386,6 +386,261 @@
   }
 }
 
+/* ───────────── Lineup cards (match page) ───────────── */
+/* Each card is a size container, so everything inside it is sized in cqw (1% of the card's width). */
+.lu-stadium {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 100 / 152;
+  overflow: hidden;
+  background: linear-gradient(#16283a, #0a141d 16%, #07100c 30%);
+}
+/* Out-of-focus crowd behind the far goal */
+.lu-crowd {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 19%;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.2) 0 0.7px, transparent 1.3px) 0 0 / 9px 8px,
+    radial-gradient(circle, rgb(255 214 102 / 0.2) 0 0.7px, transparent 1.3px) 4px 3px / 13px 11px,
+    radial-gradient(circle, rgb(120 170 220 / 0.24) 0 0.8px, transparent 1.4px) 2px 5px / 11px 13px;
+  mask-image: linear-gradient(transparent, #000 35%, #000 80%, transparent);
+}
+.lu-grass {
+  position: absolute;
+  inset: -32% -8% -2%;
+  background: url("/lineup/pitch.svg") 0 0 / 100% 100%;
+  transform: perspective(190cqw) rotateX(24deg);
+  transform-origin: 50% 100%;
+}
+.lu-lights {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(55cqw 85cqw at 0 0, rgb(225 240 255 / 0.36), transparent 70%),
+    radial-gradient(55cqw 85cqw at 100% 0, rgb(225 240 255 / 0.36), transparent 70%),
+    radial-gradient(75% 48% at 50% 52%, transparent 55%, rgb(0 0 0 / 0.38));
+}
+.lu-slot {
+  position: absolute;
+  width: 24.5cqw;
+  transform: translate(-50%, -50%);
+}
+.lu-slot:hover {
+  z-index: 2;
+}
+.lu-bench {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.lu-card {
+  --ink: #33230a;
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 100 / 142;
+  color: var(--ink);
+  background: url("/lineup/card-gold.svg") 0 0 / 100% 100%;
+  filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.6));
+  transition: filter 0.3s ease-out;
+}
+.lu-silver {
+  --ink: #22262c;
+  background-image: url("/lineup/card-silver.svg");
+}
+/* Hover: the card rises, tilts toward the pointer and catches the light (vars set in holo-card.tsx). */
+.lu-tilt {
+  transform: perspective(600px) translateY(calc(var(--hover) * -3%)) scale(calc(1 + var(--hover) * 0.08)) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.lu-tilt:hover {
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .lu-tilt:hover .lu-card {
+    filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.65)) drop-shadow(0 0 9px rgb(255 214 102 / 0.5));
+  }
+  .lu-tilt:hover .lu-silver {
+    filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.65)) drop-shadow(0 0 9px rgb(220 230 245 / 0.45));
+  }
+}
+/* Light stays inside the shield outline. */
+.lu-shine,
+.lu-tilt > .holo-foil,
+.lu-tilt > .holo-glare {
+  mask: url("/lineup/card-gold.svg") 0 0 / 100% 100%;
+}
+.lu-tilt > .holo-foil {
+  background: repeating-linear-gradient(112deg, transparent 0 7%, rgb(255 250 225 / 0.9) 10%, transparent 13% 20%);
+  background-size: 260% 260%;
+  background-position: var(--mx) var(--my);
+  mix-blend-mode: soft-light;
+  opacity: var(--hover);
+}
+.lu-tilt > .holo-glare {
+  background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 0.42), rgb(255 246 210 / 0.14) 32%, transparent 58%);
+  mix-blend-mode: normal;
+}
+/* Every few seconds a band of light crosses the cards, one after another. */
+.lu-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lu-shine::before {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  background: linear-gradient(105deg, transparent 32%, rgb(255 250 225 / 0.25) 42%, rgb(255 255 255 / 0.75) 50%, rgb(255 250 225 / 0.25) 58%, transparent 68%);
+  transform: translateX(-110%);
+  animation: lu-sweep 7s ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes lu-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  20%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+.lu-photo {
+  position: absolute;
+  left: 20cqw;
+  top: 13cqw;
+  width: 76cqw;
+  height: 78cqw;
+  overflow: hidden;
+  mask-image: radial-gradient(52% 62% at 52% 44%, #000 62%, transparent 100%);
+}
+.lu-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  transform: scale(1.25);
+  transform-origin: 50% 0;
+}
+.lu-side {
+  position: absolute;
+  left: 9cqw;
+  top: 18cqw;
+  width: 29cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-display);
+  line-height: 1;
+}
+.lu-side b {
+  font-size: 20cqw;
+  font-weight: 400;
+}
+.lu-silver .lu-side b {
+  font-size: 16.5cqw;
+}
+.lu-num {
+  width: 100%;
+  margin-top: 3cqw;
+  padding-top: 3cqw;
+  border-top: max(1px, 1cqw) solid color-mix(in srgb, var(--ink) 75%, transparent);
+  text-align: center;
+  font-size: 14cqw;
+}
+.lu-crest {
+  width: 19cqw !important;
+  height: 20cqw !important;
+  margin-top: 4cqw;
+  border-radius: 5cqw;
+}
+img.lu-crest {
+  object-fit: cover;
+}
+.lu-foot {
+  position: absolute;
+  inset: 91cqw 7cqw auto;
+  text-align: center;
+  white-space: nowrap;
+}
+.lu-foot b {
+  display: block;
+  overflow: hidden;
+  font: 400 calc(var(--fs) * 1cqw) / 19cqw var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.lu-foot hr {
+  height: max(1px, 0.8cqw);
+  margin: 1.5cqw 12cqw 0;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--ink), transparent);
+  opacity: 0.5;
+}
+.lu-foot p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  height: 14cqw;
+  font-size: calc(var(--fs) * 1cqw);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lu-cap {
+  display: grid;
+  place-items: center;
+  width: 12cqw;
+  height: 12cqw;
+  border-radius: 2.5cqw;
+  background: #0b0b0e;
+  color: var(--color-gold);
+  font: 400 9cqw / 1 var(--font-display);
+}
+.lu-marks {
+  position: absolute;
+  right: 0;
+  top: 3cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5cqw;
+}
+.lu-ball {
+  display: block;
+  width: 23cqw;
+  height: 23cqw;
+}
+.lu-count {
+  position: absolute;
+  right: -3cqw;
+  bottom: -3cqw;
+  display: grid;
+  place-items: center;
+  min-width: 13cqw;
+  height: 13cqw;
+  border-radius: 9cqw;
+  background: #0b0b0e;
+  color: #fff;
+  font-size: 9.5cqw;
+  font-weight: 800;
+}
+.lu-booking {
+  width: 15cqw;
+  height: 20cqw;
+  border-radius: 3cqw;
+  border: 1.5cqw solid rgb(0 0 0 / 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lu-card {
+    transition: none;
+  }
+  .lu-shine::before {
+    animation: none;
+  }
+}
+
 /* ───────────── Home intro: "floodlights on" (≈2.8s, once per visit) ───────────── */
 /* Dark cover set from <head> before the first paint, until the intro itself is on screen (never longer than 6s). */
 html.sfl-cover body::after {

@@ -16,3 +16,23 @@ export function slotsFor(f: string): Slot[] {
   });
   return out;
 }
+
+/** Exact position names by role and by how many players share the line, left to right. */
+const LABELS: Record<Slot["role"], string[][]> = {
+  GK: [["GK"]],
+  DEF: [["CB"], ["LB", "RB"], ["LB", "CB", "RB"], ["LB", "CB", "CB", "RB"]],
+  MID: [["CM"], ["CM", "CM"], ["LM", "CM", "RM"], ["LM", "CM", "CM", "RM"]],
+  FWD: [["ST"], ["ST", "ST"], ["LW", "ST", "RW"], ["LW", "ST", "ST", "RW"]],
+};
+const CARD_X = [[50], [31, 69], [17, 50, 83], [12.5, 37.5, 62.5, 87.5]];
+
+/** Same slots as `slotsFor`, spread out so full player cards fit without overlapping, with position names (GK, LB, CM, ST…). */
+export function cardSlotsFor(f: string): { x: number; y: number; label: string }[] {
+  const slots = slotsFor(f);
+  const rows = [...new Set(slots.map((s) => s.y))]; // goalkeeper first, attack last
+  return slots.map((s) => {
+    const line = slots.filter((o) => o.y === s.y);
+    const i = line.indexOf(s);
+    return { x: CARD_X[line.length - 1][i], y: 87 - (73.5 * rows.indexOf(s.y)) / (rows.length - 1), label: LABELS[s.role][line.length - 1][i] };
+  });
+}

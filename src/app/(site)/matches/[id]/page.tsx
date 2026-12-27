@@ -73,6 +73,9 @@ export default async function MatchPage({ params }: Params) {
     home: roster.filter((p) => p.teamId === m.homeTeamId && p.status !== "banned"),
     away: roster.filter((p) => p.teamId === m.awayTeamId && p.status !== "banned"),
   };
+  // A photo is only shown publicly with a signed waiver that allows media use.
+  const toCard = (p: (typeof roster)[number]) => ({ id: p.id, firstName: p.firstName, lastName: p.lastName, jerseyNumber: p.jerseyNumber, position: p.position, isCaptain: p.isCaptain, photo: p.waiver?.mediaConsent ? p.photo : null });
+  const cards = { home: squads.home.map(toCard), away: squads.away.map(toCard) };
   const goalsFor = (teamId: number | null) => m.events.filter((e) => isGoal(e) && e.teamId === teamId);
   const count = (teamId: number | null, type: string) => m.events.filter((e) => e.teamId === teamId && e.type === type).length;
 
@@ -197,14 +200,14 @@ export default async function MatchPage({ params }: Params) {
       )}
 
       {lineupRows.length > 0 && (
-        <section className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
+        <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
           <h2 className="display mb-4 text-3xl">Lineups</h2>
-          <div className="grid grid-cols-2 gap-3 md:gap-6">
+          <div className="mx-auto grid max-w-lg gap-5 md:max-w-none md:grid-cols-2 lg:gap-6">
             {(["home", "away"] as const).map((side) => {
               const team = side === "home" ? m.homeTeam : m.awayTeam;
               const l = lineupOf(team?.id ?? null);
               return l ? (
-                <LineupPitch key={side} team={team} formation={l.formation} starters={l.starters} bench={l.bench} players={squads[side]} />
+                <LineupPitch key={side} team={team} formation={l.formation} starters={l.starters} bench={l.bench} players={cards[side]} events={m.events} />
               ) : (
                 <div key={side} className="card grid place-items-center p-6 text-center text-sm text-muted">
                   {team?.name ?? "TBD"}: lineup not announced yet
