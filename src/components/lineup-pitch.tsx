@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { EventType, Team } from "@/db/schema";
 import { HoloCard } from "@/components/holo-card";
 import { TeamBadge } from "@/components/team-badge";
-import { cardSlotsFor } from "@/lib/formations";
+import { cardLayout } from "@/lib/formations";
 
 export type LineupCardPlayer = {
   id: number;
@@ -69,7 +69,7 @@ function PlayerCard({ p, label, team, events, sub, delay = 0 }: { p: LineupCardP
           {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <Silhouette team={team} />}
         </div>
         <div className="lu-side">
-          <b>{label}</b>
+          <b className={label.length > 2 ? "lu-long" : undefined}>{label}</b>
           {p.jerseyNumber != null && <span className="lu-num">{p.jerseyNumber}</span>}
           <TeamBadge team={team} size={20} className="lu-crest" />
         </div>
@@ -102,7 +102,7 @@ function PlayerCard({ p, label, team, events, sub, delay = 0 }: { p: LineupCardP
 /** Lineup as gold player cards on a floodlit pitch, with silver cards for the substitutes. Public match page. */
 export function LineupPitch({ team, formation, starters, bench, players, events }: { team: Team | null; formation: string; starters: (number | null)[]; bench: number[]; players: LineupCardPlayer[]; events: Ev[] }) {
   const byId = new Map(players.map((p) => [p.id, p]));
-  const slots = cardSlotsFor(formation);
+  const { width, slots } = cardLayout(formation);
   const subs = bench.map((id) => byId.get(id)).filter((p) => p != null);
   return (
     <div className="card min-w-0 overflow-hidden">
@@ -119,7 +119,7 @@ export function LineupPitch({ team, formation, starters, bench, players, events 
         {slots.map((s, i) => {
           const p = starters[i] != null ? byId.get(starters[i]!) : null;
           return p ? (
-            <div key={i} className="lu-slot" style={{ left: `${s.x}%`, top: `${s.y}%` }}>
+            <div key={i} className="lu-slot" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${width}cqw` }}>
               <PlayerCard p={p} label={s.label} team={team} events={events} delay={i * 0.35} />
             </div>
           ) : null;

@@ -423,7 +423,6 @@
 }
 .lu-slot {
   position: absolute;
-  width: 24.5cqw;
   transform: translate(-50%, -50%);
 }
 .lu-slot:hover {
@@ -537,7 +536,7 @@
   font-size: 20cqw;
   font-weight: 400;
 }
-.lu-silver .lu-side b {
+.lu-side .lu-long {
   font-size: 16.5cqw;
 }
 .lu-num {

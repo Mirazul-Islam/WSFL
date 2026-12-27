@@ -4,7 +4,7 @@ import { and, count, eq, inArray, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { lineups, matchEvents, matches, players, teams, waivers } from "@/db/schema";
-import { FORMATIONS, STARTERS } from "@/lib/formations";
+import { STARTERS, parseFormation } from "@/lib/formations";
 import { validImage } from "@/lib/images";
 import { audit } from "@/lib/auth";
 import { LEAGUE } from "@/lib/league";
@@ -336,7 +336,7 @@ export async function captainSaveLineup(
   const match = await db.query.matches.findFirst({ where: eq(matches.id, input.matchId) });
   if (!match || (match.homeTeamId !== team.id && match.awayTeamId !== team.id)) return { error: "That match isn't one of yours." };
   if (match.status === "finished") return { error: "That match is over. Pick an upcoming one." };
-  if (!(FORMATIONS as readonly string[]).includes(input.formation)) return { error: "Unknown formation." };
+  if (!parseFormation(input.formation)) return { error: "A formation needs 7 outfield players plus the goalkeeper." };
   if (input.starters.length !== STARTERS) return { error: "A lineup has 8 places." };
 
   const mine = new Set((await db.query.players.findMany({ where: eq(players.teamId, team.id), columns: { id: true } })).map((p) => p.id));

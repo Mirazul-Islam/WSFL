@@ -3,13 +3,27 @@
 import { safely } from "@/lib/net";
 import { useMemo, useState, useTransition } from "react";
 import { captainSaveLineup } from "@/app/captain/actions";
-import { FORMATIONS, STARTERS, slotsFor } from "@/lib/formations";
+import { FORMATIONS, MAX_LINE, OUTFIELD, STARTERS, parseFormation, slotsFor } from "@/lib/formations";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 
 export type LineupPlayer = { id: number; first: string; last: string; number: number | null; position: string | null; eligible: "ok" | "unsigned" | "suspended" };
 export type LineupMatch = { id: number; label: string; opponent: string; when: string; url: string };
 export type SavedLineup = { formation: string; starters: (number | null)[]; bench: number[] };
+
+/** Lines of the custom builder, defence → attack. The attacking-midfield line may stay empty. */
+const LINES = [
+  { label: "Defence", min: 1 },
+  { label: "Midfield", min: 1 },
+  { label: "Attacking mid", min: 0 },
+  { label: "Attack", min: 1 },
+] as const;
+const isPreset = (f: string) => (FORMATIONS as readonly string[]).includes(f);
+const toDraft = (f: string) => {
+  const l = parseFormation(f) ?? [3, 3, 1];
+  return l.length === 3 ? [l[0], l[1], 0, l[2]] : l;
+};
+const customOf = (f: string) => (isPreset(f) ? null : toDraft(f));
 
 export function LineupBuilder({
   token,
@@ -32,6 +46,8 @@ export function LineupBuilder({
   const blank = (): SavedLineup => ({ formation: "3-3-1", starters: Array(STARTERS).fill(null), bench: [] });
   const [savedMap, setSavedMap] = useState(saved);
   const [lu, setLu] = useState<SavedLineup>(saved[initialMatchId] ?? blank());
+  /** Numbers in the custom formation builder; null while a ready-made formation is chosen. */
+  const [draft, setDraft] = useState<number[] | null>(() => customOf(lu.formation));
   const [active, setActive] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
@@ -51,10 +67,22 @@ export function LineupBuilder({
   const pickMatch = (id: number) => {
     if (dirty && !window.confirm("You have unsaved changes. Switch match anyway?")) return;
     setMatchId(id);
-    setLu(savedMap[id] ?? blank());
+    const next = savedMap[id] ?? blank();
+    setLu(next);
+    setDraft(customOf(next.formation));
     setActive(null);
     setDirty(false);
     setMsg(null);
+  };
+
+  const left = draft ? OUTFIELD - draft.reduce((a, b) => a + b, 0) : 0;
+  const stepLine = (line: number, by: number) => {
+    if (!draft) return;
+    const next = draft.map((n, i) => (i === line ? n + by : n));
+    setDraft(next);
+    // The pitch follows as soon as all 7 outfield players have a line.
+    const formation = next.filter((n) => n > 0).join("-");
+    if (parseFormation(formation)) change({ ...lu, formation });
   };
 
   const tapPlayer = (p: LineupPlayer) => {
@@ -159,13 +187,49 @@ export function LineupBuilder({
             <button
               key={f}
               type="button"
-              onClick={() => change({ ...lu, formation: f })}
-              className={cn("rounded-lg px-3 py-1.5 font-display text-lg", lu.formation === f ? "bg-gold text-ink" : "bg-surface-2 text-muted hover:text-fg")}
+              onClick={() => {
+                setDraft(null);
+                change({ ...lu, formation: f });
+              }}
+              className={cn("rounded-lg px-3 py-1.5 font-display text-lg", !draft && lu.formation === f ? "bg-gold text-ink" : "bg-surface-2 text-muted hover:text-fg")}
             >
               {f}
             </button>
           ))}
+          <button
+            type="button"
+            aria-expanded={!!draft}
+            onClick={() => setDraft(draft ?? toDraft(lu.formation))}
+            className={cn("rounded-lg px-3 py-1.5 font-display text-lg", draft ? "bg-gold text-ink" : "bg-surface-2 text-muted hover:text-fg")}
+          >
+            Custom
+          </button>
         </div>
+        {draft && (
+          <div className="rounded-xl border border-line bg-surface-2 p-3">
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {LINES.map((l, i) => (
+                <div key={l.label} className="flex flex-col items-center gap-1.5 rounded-lg bg-surface px-2 py-2.5" role="group" aria-label={l.label}>
+                  <span className="text-xs font-medium text-muted">{l.label}</span>
+                  <div className="flex items-center gap-2">
+                    <button type="button" className="btn-ghost size-10 !p-0 text-lg" disabled={draft[i] <= l.min} onClick={() => stepLine(i, -1)} aria-label={`Fewer in ${l.label.toLowerCase()}`}>
+                      −
+                    </button>
+                    <span className="w-6 text-center font-display text-2xl">{draft[i]}</span>
+                    <button type="button" className="btn-ghost size-10 !p-0 text-lg" disabled={left <= 0 || draft[i] >= MAX_LINE} onClick={() => stepLine(i, 1)} aria-label={`More in ${l.label.toLowerCase()}`}>
+                      +
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className={cn("mt-2.5 text-center text-xs", left ? "text-gold" : "text-muted")} aria-live="polite">
+              {left
+                ? `${left} more player${left === 1 ? "" : "s"} to place. Tap + on a line.`
+                : `${lu.formation} plus the goalkeeper: all ${STARTERS} placed. To change it, take a player off one line, then add to another.`}
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
@@ -191,7 +255,7 @@ export function LineupBuilder({
                     change({ ...lu, starters });
                     setActive(null);
                   }}
-                  className="absolute flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 transition-[left,top] duration-300"
+                  className="absolute flex w-[19%] max-w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 transition-[left,top] duration-300"
                   style={{ left: `${s.x}%`, top: `${s.y}%` }}
                   aria-label={p ? `${s.role}: ${p.first} ${p.last}` : `Empty ${s.role} place`}
                 >
@@ -231,7 +295,10 @@ export function LineupBuilder({
               <button type="button" className="btn-ghost btn-sm" onClick={autoPick}>
                 Auto-fill
               </button>
-              <button type="button" className="btn-ghost btn-sm" onClick={() => change(blank())}>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => {
+                  setDraft(null);
+                  change(blank());
+                }}>
                 Clear
               </button>
             </div>
@@ -281,7 +348,7 @@ export function LineupBuilder({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-gold" disabled={pending || !dirty} onClick={save}>
+        <button type="button" className="btn-gold" disabled={pending || !dirty || left > 0} onClick={save}>
           {pending ? "Saving…" : dirty ? "Save lineup" : "Saved ✓"}
         </button>
         <a className="btn-ghost" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}>
