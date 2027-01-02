@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Handbook, RulesDeck, type DeckCard } from "@/components/rules-deck";
 import { HANDBOOK } from "@/lib/handbook";
 import { LEAGUE } from "@/lib/league";
-import { getActiveSeason } from "@/lib/queries";
+import { getActiveSeason } from "@/lib/public-data";
 
 export const metadata: Metadata = { title: "Rules", description: "How Wise SFL works: the game in 60 seconds, and the full tournament handbook." };
 

@@ -623,7 +623,6 @@ export async function resetUserPassword(_: ActionResult, fd: FormData): Promise<
       sent = r ? `\nAlso emailed to ${u.email}.` : "\nThe email didn't send, so send it to them yourself.";
     }
   }
-  revalidatePath("/admin/users");
-  revalidatePath("/admin/teams");
+  refresh(); // also reactivates the account, which can show a referee on public pages
   return { ok: `New password for ${u.email}:\n${password}\nCopy it now: it won't be shown again. Their old password no longer works.${sent}` };
 }

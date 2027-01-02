@@ -1,13 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { count, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { matches, players, teams, type Sponsor } from "@/db/schema";
+import type { Sponsor } from "@/db/schema";
 import { FacebookIcon, InstagramIcon, TiktokIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { CURRENT_EDITION, LEAGUE } from "@/lib/league";
-import { getActiveSeason } from "@/lib/queries";
-import { SPONSOR_TIERS, getSponsors } from "@/lib/sponsors";
+import { getActiveSeason, getSeasonCounts, getSponsors } from "@/lib/public-data";
+import { SPONSOR_TIERS } from "@/lib/sponsors";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -24,15 +22,7 @@ const HEIGHT: Record<WallTier, string> = { gold: "min-h-60", silver: "min-h-44",
 
 export default async function SponsorsPage() {
   const [list, season] = await Promise.all([getSponsors(), getActiveSeason()]);
-  let teamCount = 0,
-    playerCount = 0,
-    matchCount = 0;
-  if (season) {
-    const teamIds = (await db.select({ id: teams.id }).from(teams).where(eq(teams.seasonId, season.id))).map((t) => t.id);
-    teamCount = teamIds.length;
-    if (teamIds.length) [{ n: playerCount }] = await db.select({ n: count() }).from(players).where(inArray(players.teamId, teamIds));
-    [{ n: matchCount }] = await db.select({ n: count() }).from(matches).where(eq(matches.seasonId, season.id));
-  }
+  const { teamCount, playerCount, matchCount } = season ? await getSeasonCounts(season.id) : { teamCount: 0, playerCount: 0, matchCount: 0 };
   const titleSponsors = list.filter((s) => s.tier === "title");
 
   return (

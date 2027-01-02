@@ -25,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
     headers: {
       "Content-Type": type,
       "Cache-Control": "public, max-age=31536000, immutable",
-      "Netlify-CDN-Cache-Control": "public, max-age=31536000, immutable",
+      "Netlify-CDN-Cache-Control": "public, durable, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
       ...(type === "image/svg+xml" ? { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {}),
     },

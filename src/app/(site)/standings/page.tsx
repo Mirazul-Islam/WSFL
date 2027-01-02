@@ -4,7 +4,8 @@ import { KnockoutBracket } from "@/components/home-sections";
 import { AutoRefresh } from "@/components/live";
 import { RaceTable } from "@/components/race-table";
 import { ShareImageButton } from "@/components/share-image-button";
-import { getActiveSeason, getMatches, getRace, isDue } from "@/lib/queries";
+import { getActiveSeason, getMatches, getRace } from "@/lib/public-data";
+import { isDue } from "@/lib/queries";
 import { formatDay, localToUtc } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Table", description: "Live group tables: the race for the Wise SFL semi-finals." };

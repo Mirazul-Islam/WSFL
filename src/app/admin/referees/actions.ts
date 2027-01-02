@@ -128,8 +128,7 @@ export async function importReferees(_: RefImportState, fd: FormData): Promise<R
     assigned: plan.assign.length,
     replace,
   });
-  revalidatePath("/admin", "layout");
-  revalidatePath("/referee");
+  revalidatePath("/", "layout");
   return { saved: true, rows, open, mailed, replaced };
 }
 
@@ -145,7 +144,6 @@ export async function setRefereePhoto(userId: number, _: { ok?: string; error?: 
   const [u] = await db.update(users).set({ photo }).where(eq(users.id, userId)).returning({ name: users.name });
   if (!u) return { error: "Referee not found." };
   await audit(me.id, photo ? "referee.photo_set_by_admin" : "referee.photo_removed_by_admin", { userId, name: u.name });
-  revalidatePath("/admin/referees");
-  revalidatePath("/officials");
+  revalidatePath("/", "layout");
   return { ok: photo ? `Photo saved for ${u.name}.` : `Photo removed for ${u.name}.` };
 }

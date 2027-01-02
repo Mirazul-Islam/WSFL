@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { sql, type AnyColumn } from "drizzle-orm";
 import { customType } from "drizzle-orm/pg-core";
 
 /**
@@ -23,6 +23,17 @@ export function imageUrl(v: string | null): string | null {
   const ext = EXT[mime];
   if (!ext) return v;
   return `/img/${imageKey(v)}-${v.length}.${ext}`;
+}
+
+/**
+ * imageUrl() worked out inside Postgres. A plain select of an image column downloads the whole image from the
+ * database just to build its short URL; selecting this instead downloads only the URL. Use it for reads that list rows.
+ */
+export function imageUrlSql(c: AnyColumn) {
+  const url = (ext: string) => sql`'/img/' || md5(left(${c}, 2048) || right(${c}, 2048)) || '-' || length(${c}) || ${sql.raw(`'.${ext}'`)}`;
+  return sql<string | null>`CASE split_part(left(${c}, 64), ';', 1)
+    WHEN 'data:image/png' THEN ${url("png")} WHEN 'data:image/jpeg' THEN ${url("jpg")}
+    WHEN 'data:image/webp' THEN ${url("webp")} WHEN 'data:image/svg+xml' THEN ${url("svg")} ELSE ${c} END`;
 }
 
 /** SQL that finds the stored image for a key (any image column). */

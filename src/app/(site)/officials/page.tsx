@@ -1,12 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { and, eq, inArray, or } from "drizzle-orm";
-import { db } from "@/db";
-import { matchEvents, users } from "@/db/schema";
 import { PageHeader } from "@/components/page-header";
 import { TeamBadge } from "@/components/team-badge";
 import { LEAGUE } from "@/lib/league";
-import { getActiveSeason, getMatches, isLive } from "@/lib/queries";
+import { getActiveSeason, getCards, getMatches, getReferees } from "@/lib/public-data";
+import { isLive } from "@/lib/queries";
 import { kickoffDateTime } from "@/lib/time";
 import { cn, initials } from "@/lib/utils";
 
@@ -19,19 +17,10 @@ export const revalidate = 120;
 export default async function OfficialsPage() {
   const season = await getActiveSeason();
   const all = season ? await getMatches(season.id) : [];
-  // Only public fields: never email, phone or login details.
-  const refs = await db
-    .select({ id: users.id, name: users.name, photo: users.photo })
-    .from(users)
-    .where(and(eq(users.active, true), or(eq(users.role, "referee"), eq(users.canReferee, true))));
+  const refs = await getReferees();
 
   const finishedIds = all.filter((m) => m.status === "finished" && m.refereeId).map((m) => m.id);
-  const cards = finishedIds.length
-    ? await db
-        .select({ matchId: matchEvents.matchId, type: matchEvents.type })
-        .from(matchEvents)
-        .where(and(inArray(matchEvents.matchId, finishedIds), inArray(matchEvents.type, ["yellow", "red"])))
-    : [];
+  const cards = finishedIds.length ? await getCards(finishedIds) : [];
   const now = Date.now();
 
   const rows = refs
