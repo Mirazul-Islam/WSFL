@@ -164,7 +164,7 @@ export function CaptainRoster({
                   label="Photo (optional)"
                   round
                   edit="photo"
-                  hint="A clear face photo. Shown on the site once they have signed their waiver."
+                  hint="A clear face photo. Shown on the site once they have signed their waiver. Choose carefully: once saved, only the league can change it."
                 />
               </div>
             </div>
@@ -530,18 +530,35 @@ function Row({
                 </>
               )}
               <div className="col-span-6">
-                <ImageInput
-                  name="photo"
-                  label="Photo (optional)"
-                  initial={p.photo}
-                  round
-                  edit="photo"
-                />
+                {p.photo ? (
+                  <>
+                    <span className="label">Photo</span>
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.photo} alt="" className="size-16 shrink-0 rounded-full border border-line-2 object-cover" />
+                      <p className="text-xs text-subtle">
+                        Photos can&apos;t be changed or removed once saved. Need a different one{!p.signedAt && ", or to remove this player"}?{" "}
+                        <a href="/contact" target="_blank" className="text-gold underline">
+                          Ask the league
+                        </a>
+                        .
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <ImageInput
+                    name="photo"
+                    label="Photo (optional)"
+                    round
+                    edit="photo"
+                    hint="Choose carefully: once saved, only the league can change it."
+                  />
+                )}
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Submit variant="ghost">Save</Submit>
-              {!p.signedAt && (
+              {!p.signedAt && !p.photo && (
                 <button
                   type="button"
                   disabled={pending}

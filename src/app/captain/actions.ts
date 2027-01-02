@@ -18,6 +18,7 @@ import {
   type ActionResult,
 } from "@/lib/utils";
 
+const PHOTO_LOCKED = "Only the league can change or remove it. Message the league.";
 const POSITIONS = ["GK", "DEF", "MID", "FWD"];
 const cap = (s: string) =>
   s
@@ -180,8 +181,12 @@ export async function captainUpdatePlayer(
     return { error: "That email address doesn't look right." };
   if (!player.waiver && !p.email)
     return { error: "Add their email: it's how they get their waiver link and league updates." };
+  // A photo can be added once. After that only an admin can change or remove it.
   let photo: string | null = player.photo;
-  if (fd.has("photo")) {
+  if (player.photo) {
+    if (optStr(fd, "photo")?.startsWith("data:"))
+      return { error: `${player.firstName} already has a photo. ${PHOTO_LOCKED}` };
+  } else if (fd.has("photo")) {
     try {
       photo = validImage(optStr(fd, "photo"), 300, false);
     } catch (e) {
@@ -238,6 +243,12 @@ export async function captainRemovePlayer(
     return {
       error:
         "This player has signed or has match stats, so only the league can remove them. Message the league.",
+    };
+  // Otherwise removing and re-adding the player would be a way to swap their photo.
+  if (player.photo)
+    return {
+      error:
+        "This player has a photo, so only the league can remove them. Message the league.",
     };
   await db.delete(players).where(eq(players.id, playerId));
   await audit(null, "captain.player_removed", {
