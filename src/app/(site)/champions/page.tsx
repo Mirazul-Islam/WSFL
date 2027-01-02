@@ -5,7 +5,7 @@ import { ChampionsCollection, type EditionCard, type GalleryItem, type NextEditi
 import { TrophyIcon } from "@/components/icons";
 import { GALLERY } from "@/lib/gallery";
 import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
-import { getActiveSeason, getMatches } from "@/lib/queries";
+import { getActiveSeason, getMatches } from "@/lib/public-data";
 import { formatDay } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Past champions", description: "Every Wise SFL champion, edition by edition: the roll of honour, the dynasties and the photos." };

@@ -1,19 +1,16 @@
-import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { db } from "@/db";
-import { deductions, teams } from "@/db/schema";
 import { MatchCard } from "@/components/match-card";
 import { FormGuide } from "@/components/standings-table";
 import { Sticker, kitStyle, type StickerPlayer } from "@/components/sticker";
 import { TeamBadge } from "@/components/team-badge";
-import { getMatches, getPlayerStats, getRosters, getStandings } from "@/lib/queries";
+import { getMatches, getPlayerStats, getRosters, getStandings, getTeam, getTeamDeductions } from "@/lib/public-data";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const t = await db.query.teams.findFirst({ where: eq(teams.id, Number((await params).id)) });
+  const t = await getTeam(Number((await params).id));
   return { title: t?.name ?? "Team" };
 }
 
@@ -22,7 +19,7 @@ const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n
 export default async function TeamPage({ params }: Params) {
   const id = Number((await params).id);
   if (!Number.isFinite(id)) notFound();
-  const team = await db.query.teams.findFirst({ where: eq(teams.id, id), with: { group: true } });
+  const team = await getTeam(id);
   if (!team) notFound();
 
   const [roster, all, tables, stats, deds] = await Promise.all([
@@ -30,7 +27,7 @@ export default async function TeamPage({ params }: Params) {
     getMatches(team.seasonId),
     getStandings(team.seasonId),
     getPlayerStats(team.seasonId),
-    db.query.deductions.findMany({ where: eq(deductions.teamId, id) }),
+    getTeamDeductions(id),
   ]);
   const ms = all.filter((m) => m.homeTeamId === id || m.awayTeamId === id);
   const upcoming = ms.filter((m) => ["scheduled", "live", "halftime", "postponed"].includes(m.status));

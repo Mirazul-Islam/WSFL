@@ -1,6 +1,7 @@
 "use server";
 
 import { count, eq, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -48,6 +49,7 @@ export async function setup(_: ActionResult, fd: FormData): Promise<ActionResult
   const existing = await db.query.seasons.findFirst();
   if (!existing) await importWinter2026();
   await audit(u.id, "setup.complete", { email });
+  revalidatePath("/", "layout");
   await startSession(u);
   redirect("/admin");
 }

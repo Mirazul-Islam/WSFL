@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/db";
+import { imageUrlSql } from "@/db/image-column";
 import { auditLog, users, type Role, type User } from "@/db/schema";
 import { SESSION_COOKIE, SESSION_DAYS, signSession, verifySession } from "./session";
 
@@ -30,7 +31,11 @@ export async function endSession() {
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const s = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
   if (!s) return null;
-  const u = await db.query.users.findFirst({ where: eq(users.id, s.uid) });
+  const u = await db.query.users.findFirst({
+    columns: { photo: false },
+    extras: { photo: imageUrlSql(users.photo).as("photo") },
+    where: eq(users.id, s.uid),
+  });
   if (!u || !u.active) return null;
   return u;
 });

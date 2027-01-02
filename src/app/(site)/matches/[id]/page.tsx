@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { lineups, type Team } from "@/db/schema";
+import type { Team } from "@/db/schema";
 import { LineupPitch } from "@/components/lineup-pitch";
 import { GoalFlash, ScoreBug } from "@/components/broadcast";
 import { CopyButton, ShareWhatsApp } from "@/components/copy-button";
@@ -14,7 +12,8 @@ import { matchMinute } from "@/lib/match-clock";
 import { ShareImageButton } from "@/components/share-image-button";
 import { TeamBadge } from "@/components/team-badge";
 import { STAGE_LABEL, siteUrl } from "@/lib/league";
-import { getMatchDetail, getRosters, getStandings, isDue, type Form } from "@/lib/queries";
+import { getLineups, getMatchDetail, getRosters, getStandings } from "@/lib/public-data";
+import { isDue, type Form } from "@/lib/queries";
 import { formatDay, kickoffTime } from "@/lib/time";
 import { cn, contrastText } from "@/lib/utils";
 
@@ -50,7 +49,7 @@ export default async function MatchPage({ params }: Params) {
   const [roster, tables, lineupRows] = await Promise.all([
     getRosters([m.homeTeamId, m.awayTeamId].filter(Boolean) as number[]),
     getStandings(m.seasonId),
-    db.query.lineups.findMany({ where: eq(lineups.matchId, m.id) }),
+    getLineups(m.id),
   ]);
   const lineupOf = (teamId: number | null) => lineupRows.find((l) => l.teamId === teamId);
   const homeColor = m.homeTeam?.primaryColor ?? "#3f3f46";

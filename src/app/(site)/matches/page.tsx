@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/live";
 import { MatchRow } from "@/components/match-card";
 import { PageHeader } from "@/components/page-header";
-import { getActiveSeason, getMatches, getTeams, isDue, isLive, type MatchWithTeams } from "@/lib/queries";
+import { getActiveSeason, getMatches, getTeams } from "@/lib/public-data";
+import { isDue, isLive, type MatchWithTeams } from "@/lib/queries";
 import { dayLabel, localDateKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 

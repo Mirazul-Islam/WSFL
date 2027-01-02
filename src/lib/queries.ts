@@ -2,8 +2,13 @@ import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
-import { deductions, groups, matchEvents, matches, players, seasons, teams, waivers, type Match, type Team } from "@/db/schema";
+import { imageUrlSql } from "@/db/image-column";
+import { deductions, groups, matchEvents, matches, players, seasons, teams, users, waivers, type Match, type Team } from "@/db/schema";
 import { matchdayKey } from "@/lib/time";
+
+// Image columns are read as short URLs computed by Postgres, so the images themselves stay in the database.
+export const teamCols = { columns: { logo: false as const }, extras: { logo: imageUrlSql(teams.logo).as("logo") } };
+const playerCols = { columns: { photo: false as const }, extras: { photo: imageUrlSql(players.photo).as("photo") } };
 
 export const getActiveSeason = cache(async () => {
   return (
@@ -18,7 +23,7 @@ export const getGroups = cache(async (seasonId: number) =>
 );
 
 export const getTeams = cache(async (seasonId: number) =>
-  db.query.teams.findMany({ where: eq(teams.seasonId, seasonId), orderBy: asc(teams.name) }),
+  db.query.teams.findMany({ ...teamCols, where: eq(teams.seasonId, seasonId), orderBy: asc(teams.name) }),
 );
 
 export type MatchWithTeams = Match & { homeTeam: Team | null; awayTeam: Team | null; groupName: string | null };
@@ -26,7 +31,7 @@ export type MatchWithTeams = Match & { homeTeam: Team | null; awayTeam: Team | n
 export const getMatches = cache(async (seasonId: number): Promise<MatchWithTeams[]> => {
   const rows = await db.query.matches.findMany({
     where: eq(matches.seasonId, seasonId),
-    with: { homeTeam: true, awayTeam: true, group: true },
+    with: { homeTeam: teamCols, awayTeam: teamCols, group: true },
     orderBy: [asc(matches.kickoffAt), asc(matches.id)],
   });
   return rows.map(({ group, ...m }) => ({ ...m, groupName: group?.name ?? null }));
@@ -239,14 +244,14 @@ export const getPlayerStats = cache(async (seasonId: number) => {
       playerId: matchEvents.playerId,
       first: players.firstName,
       last: players.lastName,
-      photo: players.photo,
+      photo: imageUrlSql(players.photo),
       mediaConsent: waivers.mediaConsent,
       teamId: teams.id,
       teamName: teams.name,
       shortName: teams.shortName,
       primaryColor: teams.primaryColor,
       secondaryColor: teams.secondaryColor,
-      logo: teams.logo,
+      logo: imageUrlSql(teams.logo),
       matchStage: matches.stage,
     })
     .from(matchEvents)
@@ -285,11 +290,11 @@ export async function getMatchDetail(id: number) {
   const m = await db.query.matches.findFirst({
     where: eq(matches.id, id),
     with: {
-      homeTeam: true,
-      awayTeam: true,
+      homeTeam: teamCols,
+      awayTeam: teamCols,
       group: true,
-      referee: { columns: { id: true, name: true, photo: true } },
-      events: { with: { player: true }, orderBy: [asc(matchEvents.minute), asc(matchEvents.id)] },
+      referee: { columns: { id: true, name: true }, extras: { photo: imageUrlSql(users.photo).as("photo") } },
+      events: { with: { player: playerCols }, orderBy: [asc(matchEvents.minute), asc(matchEvents.id)] },
     },
   });
   return m ?? null;
@@ -298,6 +303,7 @@ export async function getMatchDetail(id: number) {
 export async function getRosters(teamIds: number[]) {
   if (!teamIds.length) return [];
   return db.query.players.findMany({
+    ...playerCols,
     where: inArray(players.teamId, teamIds),
     with: { waiver: { columns: { id: true, signedAt: true, mediaConsent: true, isMinor: true, version: true } } },
     orderBy: [asc(players.jerseyNumber), asc(players.lastName)],

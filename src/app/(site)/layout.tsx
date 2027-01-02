@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import { FacebookIcon, InstagramIcon, TiktokIcon } from "@/components/icons";
 import { DesktopNav, MobileNav } from "@/components/site-nav";
 import { MORE_NAV, NAV } from "@/lib/nav";
-import { getSponsors } from "@/lib/sponsors";
+import { getSponsors } from "@/lib/public-data";
 import { LEAGUE } from "@/lib/league";
 import { getCurrentUser } from "@/lib/auth";
 

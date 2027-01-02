@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { BallIcon, CardIcon } from "@/components/icons";
 import { kitStyle } from "@/components/sticker";
 import { TeamBadge } from "@/components/team-badge";
-import { getActiveSeason, getMatches, getPlayerStats, getTeams, type MatchWithTeams, type PlayerStat } from "@/lib/queries";
+import { getActiveSeason, getMatches, getPlayerStats, getTeams } from "@/lib/public-data";
+import { type MatchWithTeams, type PlayerStat } from "@/lib/queries";
 import { formatShortDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 

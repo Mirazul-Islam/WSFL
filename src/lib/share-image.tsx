@@ -2,10 +2,10 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
-import { sql } from "drizzle-orm";
+import { isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { imageUrl } from "@/db/image-column";
-import type { Team } from "@/db/schema";
+import { imageUrl, imageUrlSql } from "@/db/image-column";
+import { teams, type Team } from "@/db/schema";
 import { CURRENT_EDITION, LEAGUE, siteUrl } from "@/lib/league";
 import { contrastText, initials } from "@/lib/utils";
 
@@ -54,6 +54,9 @@ function loadAssets() {
 const logoData = new Map<string, string>();
 async function loadLogos() {
   try {
+    // Only download the logos when one we haven't loaded yet appears (they change very rarely).
+    const urls = await db.select({ url: imageUrlSql(teams.logo) }).from(teams).where(isNotNull(teams.logo));
+    if (urls.every((u) => !u.url || logoData.has(u.url))) return;
     const res = (await db.execute(sql`SELECT logo FROM teams WHERE logo IS NOT NULL`)) as unknown as { rows: { logo: string }[] };
     for (const r of res.rows) {
       const url = imageUrl(r.logo);

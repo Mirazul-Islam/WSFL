@@ -4,7 +4,7 @@ import { HoloCard } from "@/components/holo-card";
 import { SquadCount, kitStyle } from "@/components/sticker";
 import { TeamBadge } from "@/components/team-badge";
 import { CURRENT_EDITION } from "@/lib/league";
-import { getActiveSeason, getGroups, getRosters, getTeams } from "@/lib/queries";
+import { getActiveSeason, getGroups, getRosters, getTeams } from "@/lib/public-data";
 
 export const metadata: Metadata = { title: "Teams", description: "Every Wise SFL team and its sticker album." };
 

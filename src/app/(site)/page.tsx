@@ -12,7 +12,8 @@ import { StandingsTable } from "@/components/standings-table";
 import { TeamBadge } from "@/components/team-badge";
 import { GALLERY } from "@/lib/gallery";
 import { CHAMPIONS, CURRENT_EDITION, LEAGUE } from "@/lib/league";
-import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams, isDue, isLive, type MatchWithTeams } from "@/lib/queries";
+import { getActiveSeason, getMatches, getPlayerStats, getStandings, getTeams } from "@/lib/public-data";
+import { isDue, isLive, type MatchWithTeams } from "@/lib/queries";
 import { formatDay, kickoffTime, localToUtc, matchdayKey } from "@/lib/time";
 
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
